@@ -36,6 +36,7 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
       patterns: store.patterns,
       stats: store.stats,
       update(patch) {
+        live.current = { ...live.current, ...patch }
         setStore((current) => {
           const next = { ...current.settings, ...patch }
           live.current = next

@@ -8,6 +8,7 @@ import {
 import { signatureError, clampBpm, type Denominator, type TimeSignature } from './theory/duration.ts'
 import type { AccentState } from './theory/grid.ts'
 import type { GapMode } from './theory/schedule.ts'
+import { sanitizeSteps } from './theory/subdivision.ts'
 
 export const STORAGE_KEY = 'unfret.rhythm'
 
@@ -111,7 +112,21 @@ export function normalizeSettings(value: unknown): RhythmSettings {
     },
     tapKey: typeof record.tapKey === 'string' && record.tapKey.trim() ? record.tapKey.slice(0, 12) : 'j',
     latencyMs: clampNumber(record.latencyMs, -200, 200, 0),
+    transition: normalizeTransition(record.transition),
   }
+}
+
+function normalizeTransition(value: unknown): RhythmSettings['transition'] {
+  const record = isRecord(value) ? value : {}
+  const mode = record.mode === 'continuous' || record.mode === 'fixed' ? record.mode : 'steady'
+  const raw = Array.isArray(record.steps) ? record.steps : DEFAULT_SETTINGS.transition.steps
+  const steps = sanitizeSteps(
+    raw.flatMap((step) => {
+      if (!isRecord(step)) return []
+      return [{ parts: Number(step.parts), bars: Number(step.bars) }]
+    }),
+  )
+  return { mode, steps }
 }
 
 function normalizeSignature(value: unknown): TimeSignature {

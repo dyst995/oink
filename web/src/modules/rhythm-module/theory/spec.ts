@@ -9,8 +9,16 @@ import {
 import { defaultAccentMap, type AccentState } from './grid.ts'
 import { onsets, type RhythmPattern } from './pattern.ts'
 import { metronomeVoices, type GapPlan, type TransportSpec, type Voice } from './schedule.ts'
+import type { SequenceStep } from './subdivision.ts'
 import type { TempoSettings } from './tempo.ts'
 import { bpmForBar } from './tempo.ts'
+
+export type TransitionMode = 'steady' | 'continuous' | 'fixed'
+
+export type TransitionPlan = {
+  mode: TransitionMode
+  steps: SequenceStep[]
+}
 
 export type ClickKind = 'digital' | 'woodblock' | 'cowbell' | 'mechanical' | 'beep'
 export type DisplayMode = 'grid' | 'notation' | 'both'
@@ -31,6 +39,7 @@ export type RhythmSettings = {
   tempo: TempoSettings
   tapKey: string
   latencyMs: number
+  transition: TransitionPlan
 }
 
 export function accentMapFor(settings: Pick<RhythmSettings, 'signature' | 'parts' | 'accentFirst' | 'subdivisionAudible' | 'accentMap'>): AccentState[] {
@@ -170,4 +179,12 @@ export const DEFAULT_SETTINGS: RhythmSettings = {
   },
   tapKey: 'j',
   latencyMs: 0,
+  transition: {
+    mode: 'steady',
+    steps: [
+      { parts: 1, bars: 2 },
+      { parts: 2, bars: 3 },
+      { parts: 4, bars: 2 },
+    ],
+  },
 }

@@ -33,7 +33,7 @@ import {
 } from '../theory/schedule.ts'
 import { buildMetronomeSpec, DEFAULT_SETTINGS } from '../theory/spec.ts'
 import { bpmForBar } from '../theory/tempo.ts'
-import { createSubdivisionClock } from '../theory/subdivision.ts'
+import { createSequenceClock, createSubdivisionClock, describeSequence, sequencePlace } from '../theory/subdivision.ts'
 import { generateQuestion, uniformPattern } from '../theory/questions.ts'
 import { normalizeSettings } from '../storage.ts'
 
@@ -166,6 +166,78 @@ assert(subdiv.partsAtTick(0) === 1)
 assert(subdiv.partsAtTick(barTicks(four)) === 2)
 assert(subdiv.partsAtTick(barTicks(four) * 2) === 4)
 assert(subdiv.upcoming(0)?.parts === 2)
+
+const sequenceSteps = [
+  { parts: 1, bars: 2 },
+  { parts: 2, bars: 3 },
+  { parts: 4, bars: 2 },
+]
+const bar = barTicks(four)
+let sequenceLoops = true
+const sequenceClock = createSequenceClock({
+  signature: four,
+  countInBars: 0,
+  readSteps: () => sequenceSteps,
+  readLoop: () => sequenceLoops,
+})
+assert(sequenceClock.partsAtTick(0) === 1)
+assert(sequenceClock.partsAtTick(bar * 2) === 2)
+assert(sequenceClock.partsAtTick(bar * 4) === 2)
+assert(sequenceClock.partsAtTick(bar * 5) === 4)
+assert(sequenceClock.partsAtTick(bar * 6) === 4)
+assert(sequenceClock.partsAtTick(bar * 7) === 1, 'continuous sequence should return to quarter notes')
+assert(sequenceClock.upcoming(0)?.parts === 2)
+assert(sequenceClock.upcoming(0)?.ticksLeft === bar * 2)
+assert(sequenceClock.upcoming(bar * 6)?.parts === 1)
+assert(sequenceClock.upcoming(bar * 6)?.ticksLeft === bar)
+sequenceLoops = false
+assert(sequenceClock.partsAtTick(bar * 7) === 4, 'fixed sequence should hold sixteenth notes')
+assert(sequenceClock.upcoming(bar * 6) == null)
+
+const counted = createSequenceClock({
+  signature: four,
+  countInBars: 1,
+  readSteps: () => sequenceSteps,
+  readLoop: () => false,
+})
+assert(counted.partsAtTick(0) === 1)
+assert(counted.partsAtTick(bar * 3) === 2)
+assert(counted.partsAtTick(bar * 6) === 4)
+assert(counted.partsAtTick(bar * 8) === 4)
+assert(counted.upcoming(0)?.ticksLeft === bar * 3)
+
+assert(sequencePlace([{ parts: 8, bars: 2 }], false, 0, 60).parts === 1, 'a subdivision that does not divide the beat plays the beat')
+assert(describeSequence(four, sequenceSteps, true) === 'Repeats: 2 bars of quarter notes, then 3 bars of eighth notes, then 2 bars of sixteenth notes.')
+assert(describeSequence(four, sequenceSteps, false).startsWith('Plays once: 2 bars of quarter notes'))
+
+const plain = { ...DEFAULT_SETTINGS, countInBars: 0, subdivisionAudible: true, accentMap: null }
+const sequenceSpec = buildMetronomeSpec(() => plain, {
+  partsAt: (tick) => sequenceClock.partsAtTick(tick),
+})
+sequenceLoops = true
+const quarterClicks = projectClock(sequenceSpec, bar, 0, 80)
+const eighthClicks = projectClock(sequenceSpec, bar * 3, 0, 80).filter((event) => event.tick >= bar * 2 && event.tick < bar * 3)
+const sixteenthClicks = projectClock(sequenceSpec, bar * 6, 0, 80).filter((event) => event.tick >= bar * 5 && event.tick < bar * 6)
+assert(quarterClicks.length === 4, `quarter bar played ${quarterClicks.length} clicks`)
+assert(eighthClicks.length === 8, `eighth bar played ${eighthClicks.length} clicks`)
+assert(sixteenthClicks.length === 16, `sixteenth bar played ${sixteenthClicks.length} clicks`)
+
+const stored = normalizeSettings({
+  transition: {
+    mode: 'continuous',
+    steps: [
+      { parts: 1, bars: 2 },
+      { parts: 9, bars: 0 },
+      { parts: 4, bars: 2 },
+    ],
+  },
+})
+assert(stored.transition.mode === 'continuous')
+assert(stored.transition.steps.length === 3)
+assert(stored.transition.steps[1].parts === 1)
+assert(stored.transition.steps[1].bars === 1)
+assert(normalizeSettings({}).transition.mode === 'steady')
+assert(normalizeSettings({}).transition.steps[2].parts === 4)
 
 const question = generateQuestion({
   signature: four,

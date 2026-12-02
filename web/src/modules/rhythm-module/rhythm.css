@@ -553,6 +553,59 @@ button.rh-slot {
   gap: 12px;
 }
 
+.rh-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.rh-sequence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rh-sequence-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.rh-sequence-step.is-current {
+  border-color: var(--accent-border, var(--accent));
+  background: var(--accent-soft, transparent);
+}
+
+.rh-sequence-index {
+  min-width: 1.4rem;
+  color: var(--text-h);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rh-sequence-step .rh-field {
+  flex: 1 1 180px;
+}
+
+.rh-sequence-step .rh-sequence-bars {
+  flex: 0 0 5.5rem;
+}
+
+.rh-sequence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .rh-sr {
   position: absolute;
   width: 1px;

@@ -10,7 +10,7 @@ import './rhythm.css'
 type Mode = 'metro' | 'subdivision' | 'pattern' | 'recognition'
 
 const MODES: { id: Mode; label: string; blurb: string }[] = [
-  { id: 'metro', label: 'Metronome', blurb: 'Clicks, accents, gaps, and progressive tempo.' },
+  { id: 'metro', label: 'Metronome', blurb: 'Clicks, accents, gaps, subdivision sequences, and progressive tempo.' },
   { id: 'subdivision', label: 'Subdivisions', blurb: 'Learn how notes sit on the click.' },
   { id: 'pattern', label: 'Patterns', blurb: 'Build, generate, and tap mixed rhythms.' },
   { id: 'recognition', label: 'Recognition', blurb: 'Identify rhythms by ear.' },

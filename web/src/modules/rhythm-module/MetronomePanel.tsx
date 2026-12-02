@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState, useRef } from 'react'
 import { BeatGrid } from './BeatGrid.tsx'
 import { useTransport } from './MetronomeContext.tsx'
 import { StaffNotation } from './StaffNotation.tsx'
@@ -20,7 +20,15 @@ import {
   type Denominator,
   type TimeSignature,
 } from './theory/duration.ts'
-import { accentMapFor, buildMetronomeSpec } from './theory/spec.ts'
+import { accentMapFor, buildMetronomeSpec, type RhythmSettings, type TransitionPlan } from './theory/spec.ts'
+import {
+  createSequenceClock,
+  describeSequence,
+  sanitizeSteps,
+  sequenceAtTick,
+  subdivisionPlural,
+  type SequenceStep,
+} from './theory/subdivision.ts'
 import { cycleAccent, notesPerBar } from './theory/grid.ts'
 import { uniformPattern } from './theory/questions.ts'
 import { gapSilent, placeInBar } from './theory/schedule.ts'
@@ -35,7 +43,24 @@ export function MetronomePanel() {
   const calibrationTaps = useRef<number[]>([])
 
   function play(maxBars?: number | null, onEnded?: () => void) {
-    return start(buildMetronomeSpec(read, { maxBars }), onEnded)
+    const snapshot = read()
+    const clock = snapshot.transition.mode === 'steady'
+      ? null
+      : createSequenceClock({
+          signature: snapshot.signature,
+          countInBars: snapshot.countInBars,
+          readSteps: () => read().transition.steps,
+          readLoop: () => read().transition.mode === 'continuous',
+        })
+    return start(buildMetronomeSpec(read, {
+      maxBars,
+      partsAt: clock ? (tick) => clock.partsAtTick(tick) : undefined,
+    }), onEnded)
+  }
+
+  function setTransition(transition: TransitionPlan) {
+    update({ transition })
+    if (playing) play()
   }
 
   function calibrate() {
@@ -99,6 +124,19 @@ export function MetronomePanel() {
 
   const presetId = METER_PRESETS.find((item) => sameMeter(item.signature, settings.signature))?.id ?? 'custom'
   const map = accentMapFor(settings)
+  const sequencing = settings.transition.mode !== 'steady'
+  const snap = useTransport()
+  const sequenceNow = sequencing
+    ? sequenceAtTick(
+        settings.signature,
+        settings.transition.steps,
+        settings.transition.mode === 'continuous',
+        snap.playing ? snap.tick : 0,
+        settings.countInBars,
+      )
+    : null
+  const liveParts = sequencing ? (snap.playing ? snap.parts : sequenceNow?.parts ?? settings.parts) : settings.parts
+  const beatSize = beatTicks(settings.signature)
 
   return (
     <div className="rh-panel">
@@ -159,28 +197,60 @@ export function MetronomePanel() {
         </label>
         <label className="rh-field">
           <span>Count-in</span>
-          <select value={settings.countInBars} onChange={(event) => update({ countInBars: Number(event.target.value) })}>
+          <select
+            value={settings.countInBars}
+            onChange={(event) => {
+              update({ countInBars: Number(event.target.value) })
+              if (playing && read().transition.mode !== 'steady') play()
+            }}
+          >
             {[0, 1, 2, 3, 4].map((bars) => <option key={bars} value={bars}>{bars === 0 ? 'None' : `${bars} bar${bars === 1 ? '' : 's'}`}</option>)}
           </select>
         </label>
       </div>
 
-      <div className="rh-chip-row" role="group" aria-label="Subdivision">
-        {SUBDIVISION_PARTS.map((parts) => {
-          const available = slotTicks(settings.signature, parts) !== null
-          return (
-            <button
-              key={parts}
-              type="button"
-              className={settings.parts === parts ? 'rh-chip is-active' : 'rh-chip'}
-              disabled={!available}
-              onClick={() => setParts(parts)}
-            >
-              {subdivisionName(parts, beatTicks(settings.signature))}
-            </button>
-          )
-        })}
+      <div className="rh-chip-row" role="group" aria-label="Subdivision changes">
+        {(['steady', 'continuous', 'fixed'] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            className={settings.transition.mode === mode ? 'rh-chip is-active' : 'rh-chip'}
+            onClick={() => setTransition({ ...settings.transition, mode })}
+          >
+            {mode === 'steady' ? 'Steady' : mode === 'continuous' ? 'Continuous' : 'Fixed sequence'}
+          </button>
+        ))}
       </div>
+      {sequencing ? (
+        <SequenceEditor
+          settings={settings}
+          activeIndex={snap.playing ? sequenceNow?.index ?? -1 : -1}
+          onChange={setTransition}
+        />
+      ) : (
+        <div className="rh-chip-row" role="group" aria-label="Subdivision">
+          {SUBDIVISION_PARTS.map((parts) => {
+            const available = slotTicks(settings.signature, parts) !== null
+            return (
+              <button
+                key={parts}
+                type="button"
+                className={settings.parts === parts ? 'rh-chip is-active' : 'rh-chip'}
+                disabled={!available}
+                onClick={() => setParts(parts)}
+              >
+                {subdivisionName(parts, beatSize)}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {sequencing ? (
+        <p className="rh-help">
+          {describeSequence(settings.signature, settings.transition.steps, settings.transition.mode === 'continuous')}
+          {' '}Continuous repeats from the top. Fixed plays the list once, then holds the last note value. Editing while it plays starts again from the first bar.
+        </p>
+      ) : null}
       <label className="rh-check">
         <input
           type="checkbox"
@@ -199,7 +269,9 @@ export function MetronomePanel() {
       </div>
 
       <LiveMetronome
-        onCycle={(index) => {
+        parts={liveParts}
+        sequenceNote={sequenceCaption(settings, sequenceNow, snap.playing, snap.countIn)}
+        onCycle={sequencing ? undefined : (index) => {
           const next = map.map((state, slot) => (slot === index ? cycleAccent(state) : state))
           update({ accentMap: next })
         }}
@@ -211,13 +283,23 @@ export function MetronomePanel() {
   )
 }
 
-function LiveMetronome({ onCycle, onContinue }: { onCycle: (index: number) => void; onContinue: () => void }) {
+function LiveMetronome({
+  onCycle,
+  onContinue,
+  parts,
+  sequenceNote,
+}: {
+  onCycle?: (index: number) => void
+  onContinue: () => void
+  parts: number
+  sequenceNote: string
+}) {
   const { settings } = usePracticeControls()
   const snap = useTransport()
-  const place = snap.playing && !snap.waiting ? placeInBar(snap.tick, settings.signature, settings.parts) : null
+  const place = snap.playing && !snap.waiting ? placeInBar(snap.tick, settings.signature, parts) : null
   const playBar = place ? place.bar - settings.countInBars : -1
   const gap = place ? gapSilent(settings.gap, playBar, place.beat, beatsPerBar(settings.signature)) : false
-  const pattern = uniformPattern(settings.signature, 1, settings.parts)
+  const pattern = uniformPattern(settings.signature, 1, parts)
   const showGrid = settings.display !== 'notation'
   const showStaff = settings.display !== 'grid'
   const step = nextTempoStep(settings.tempo, settings.bpm, playBar)
@@ -227,8 +309,9 @@ function LiveMetronome({ onCycle, onContinue }: { onCycle: (index: number) => vo
         {snap.countIn ? 'Count-in' : snap.playing ? `Bar ${Math.max(1, playBar + 1)} · beat ${place ? place.beat + 1 : 1}` : 'Stopped'}
         {snap.playing ? ` · ${Math.round(snap.bpm)} BPM` : ''}
         {gap ? ' · silent' : ''}
-        {' · '}{notesPerBar(settings.signature, settings.parts)} notes in the bar
+        {' · '}{notesPerBar(settings.signature, parts)} notes in the bar
       </p>
+      {sequenceNote ? <p className="rh-position">{sequenceNote}</p> : null}
       {step && snap.playing ? (
         <button type="button" className="rh-btn" onClick={onContinue}>
           Continue to {step} BPM
@@ -237,8 +320,8 @@ function LiveMetronome({ onCycle, onContinue }: { onCycle: (index: number) => vo
       {showGrid ? (
         <BeatGrid
           signature={settings.signature}
-          parts={settings.parts}
-          states={accentMapFor(settings)}
+          parts={parts}
+          states={onCycle ? accentMapFor(settings) : accentMapFor({ ...settings, parts, accentMap: null })}
           activeSlot={place?.slotInBar ?? -1}
           gap={gap}
           onCycle={onCycle}
@@ -258,6 +341,113 @@ function localTick(tick: number, settings: { signature: TimeSignature; countInBa
   const origin = settings.countInBars * size
   if (tick < origin) return tick % size
   return (tick - origin) % size
+}
+
+function sequenceCaption(
+  settings: RhythmSettings,
+  place: ReturnType<typeof sequenceAtTick> | null,
+  playing: boolean,
+  countIn: boolean,
+): string {
+  if (!place || !playing || settings.transition.mode === 'steady') return ''
+  const beat = beatTicks(settings.signature)
+  const name = subdivisionName(place.parts, beat)
+  if (countIn) return `Sequence starts with ${subdivisionPlural(place.parts, beat)}.`
+  if (place.holding) return `Holding ${subdivisionPlural(place.parts, beat)}.`
+  const stepCount = sanitizeSteps(settings.transition.steps, beat).length
+  return `${name} · step ${place.index + 1} of ${stepCount}, bar ${place.barInStep + 1} of ${place.bars}.`
+}
+
+function SequenceEditor({
+  settings,
+  activeIndex,
+  onChange,
+}: {
+  settings: RhythmSettings
+  activeIndex: number
+  onChange: (transition: TransitionPlan) => void
+}) {
+  const steps = settings.transition.steps
+  const beat = beatTicks(settings.signature)
+
+  function commit(next: SequenceStep[]) {
+    onChange({ ...settings.transition, steps: next })
+  }
+
+  function addStep() {
+    if (steps.length >= 16) return
+    const last = steps[steps.length - 1]?.parts ?? 1
+    const parts = SUBDIVISION_PARTS.find((value) => value !== last && slotTicks(settings.signature, value) !== null) ?? 1
+    commit([...steps, { parts, bars: 1 }])
+  }
+
+  return (
+    <div className="rh-sequence">
+      <ol className="rh-sequence-list">
+        {steps.map((step, index) => {
+          const fits = slotTicks(settings.signature, step.parts) !== null
+          return (
+            <li key={`${index}-${step.parts}`} className={index === activeIndex ? 'rh-sequence-step is-current' : 'rh-sequence-step'}>
+              <span className="rh-sequence-index">{index + 1}</span>
+              <label className="rh-field">
+                <span className="rh-sr">Note value for step {index + 1}</span>
+                <select
+                  value={step.parts}
+                  onChange={(event) => {
+                    const parts = Number(event.target.value)
+                    commit(steps.map((item, itemIndex) => (itemIndex === index ? { ...item, parts } : item)))
+                  }}
+                >
+                  {SUBDIVISION_PARTS.map((parts) => (
+                    <option key={parts} value={parts} disabled={slotTicks(settings.signature, parts) === null && parts !== step.parts}>
+                      {subdivisionName(parts, beat)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="rh-field rh-sequence-bars">
+                <span className="rh-sr">Bars for step {index + 1}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={32}
+                  value={step.bars}
+                  onChange={(event) => {
+                    const bars = Math.min(32, Math.max(1, Math.round(Number(event.target.value)) || 1))
+                    commit(steps.map((item, itemIndex) => (itemIndex === index ? { ...item, bars } : item)))
+                  }}
+                />
+              </label>
+              <span>bars</span>
+              {!fits ? <span className="rh-help">This meter plays the beat for this step.</span> : null}
+              <div className="rh-sequence-actions">
+                <button type="button" className="rh-btn" disabled={index === 0} onClick={() => {
+                  const next = [...steps]
+                  const previous = next[index - 1]
+                  const current = next[index]
+                  if (!previous || !current) return
+                  next[index - 1] = current
+                  next[index] = previous
+                  commit(next)
+                }}>Up</button>
+                <button type="button" className="rh-btn" disabled={index === steps.length - 1} onClick={() => {
+                  const next = [...steps]
+                  const current = next[index]
+                  const following = next[index + 1]
+                  if (!current || !following) return
+                  next[index] = following
+                  next[index + 1] = current
+                  commit(next)
+                }}>Down</button>
+                <button type="button" className="rh-btn" disabled={steps.length === 1} onClick={() => commit(steps.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <button type="button" className="rh-btn" onClick={addStep} disabled={steps.length >= 16}>Add step</button>
+    </div>
+  )
 }
 
 function sameMeter(a: TimeSignature, b: TimeSignature) {
