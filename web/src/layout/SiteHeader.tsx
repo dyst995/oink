@@ -20,6 +20,7 @@ const THEME_LABEL: Record<ThemePreference, string> = {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const [count, setCount] = useState(0)
   const [theme, setThemeState] = useState<ThemePreference>(getTheme)
   const location = useLocation()
   const [menuPath, setMenuPath] = useState(location.pathname)
@@ -77,6 +78,35 @@ export function SiteHeader() {
         </nav>
 
         <div className="site-header-actions">
+          <div className="site-counter" role="group" aria-label="Counter">
+            <button
+              type="button"
+              className="site-counter-btn"
+              onClick={() => setCount((value) => value - 1)}
+              aria-label="Decrease"
+            >
+              −
+            </button>
+            <span className="site-counter-value" aria-live="polite">
+              {count}
+            </span>
+            <button
+              type="button"
+              className="site-counter-btn"
+              onClick={() => setCount((value) => value + 1)}
+              aria-label="Increase"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="site-counter-btn site-counter-reset"
+              onClick={() => setCount(0)}
+              aria-label="Reset counter"
+            >
+              Reset
+            </button>
+          </div>
           <button
             type="button"
             className={theme === 'dark' ? 'site-tool-btn is-theme-on' : 'site-tool-btn'}
