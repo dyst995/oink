@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getStudyMode, setStudyMode, subscribeStudyMode } from '../../lib/studyMode.ts'
+import { rememberTheoryVisit } from '../../lib/theoryVisit.ts'
 import { Flashcards } from '../flashcards-module/index.ts'
 import { FretboardMemorization } from './FretboardMemorization.tsx'
 import { CurriculumNav } from './CurriculumNav.tsx'
@@ -45,6 +46,7 @@ export function TheoryModule() {
   const [cardsOpen, setCardsOpen] = useState(false)
   const [studyMode, setStudyModeState] = useState(getStudyMode)
   const [collapsedOverrides, setCollapsedOverrides] = useState<Record<string, boolean>>({})
+  const [query, setQuery] = useState('')
   const flashcardDeck = topicId ? getTopicFlashcardDeck(topicId) : null
 
   const neighbors = topicId ? adjacentTopics(topicId) : null
@@ -63,6 +65,10 @@ export function TheoryModule() {
 
   useEffect(() => {
     setCardsOpen(false)
+  }, [topicId])
+
+  useEffect(() => {
+    if (topicId && getTopic(topicId)) rememberTheoryVisit(topicId)
   }, [topicId])
 
   if (topicId && !active) {
@@ -262,26 +268,43 @@ export function TheoryModule() {
   }
 
   const openable = THEORY_TOPICS.filter((topic) => isTheoryTopicOpenable(topic.id))
+  const needle = query.trim().toLowerCase()
+  const visibleUnits = units
+    .map((group) => ({
+      ...group,
+      topics: group.topics.filter((topic) =>
+        needle ? `${topic.title} ${topic.scope} ${topic.unit}`.toLowerCase().includes(needle) : true,
+      ),
+    }))
+    .filter((group) => group.topics.length > 0)
 
   return (
     <section className="theory-map-page" id="panel-theory" aria-label="Theory curriculum">
       <header className="theory-map-hero">
         <p className="lesson-kicker">Theory curriculum</p>
-        <h1>Learn in twelve stages</h1>
-        <p>
-          Foundations and rhythm first, then intervals, scales, triads, harmony, and improvisation.
-          Open any lesson and move through the curriculum at your own pace.
-        </p>
+        <h1>Twelve stages</h1>
         <div className="theory-map-meta">
           <span>{openable.length} lessons</span>
-          {openable[0] ? <Link to={`/theory/${openable[0].id}`}>Start</Link> : null}
+          {openable[0] ? <Link to={`/theory/${openable[0].id}`}>Continue</Link> : null}
         </div>
+        <label className="theory-search">
+          <span className="theory-meta-label">Search lessons</span>
+          <input
+            type="search"
+            value={query}
+            placeholder="Search by title"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
       </header>
 
       <ol className="theory-map">
-        {units.map((group) => (
+        {visibleUnits.map((group) => (
           <li key={group.unit} className="theory-unit-group">
-            <div className="theory-unit">{group.unit}</div>
+            <div className="theory-unit">
+              {group.unit}
+              <span>{group.topics.length}</span>
+            </div>
             <ol className="theory-unit-topics">
               {group.topics.map((topic) => {
                 const topicNumber = THEORY_TOPICS.findIndex((item) => item.id === topic.id) + 1
@@ -300,19 +323,19 @@ export function TheoryModule() {
                           topic.title
                         )}
                       </h2>
-                      <p>
-                        <span className="theory-meta-label">Scope.</span> {topic.scope}
-                      </p>
-                      <p>
-                        <span className="theory-meta-label">Prerequisites.</span>{' '}
-                        {topic.prerequisites}
-                      </p>
-                      <p>
-                        <span className="theory-meta-label">Objectives.</span> {topic.objectives}
-                      </p>
-                      {!openableTopic ? (
-                        <p className="theory-pending">Lesson not written yet.</p>
-                      ) : null}
+                      <details>
+                        <summary>Scope and prerequisites</summary>
+                        <p>
+                          <span className="theory-meta-label">Scope.</span> {topic.scope}
+                        </p>
+                        <p>
+                          <span className="theory-meta-label">Prerequisites.</span> {topic.prerequisites}
+                        </p>
+                        <p>
+                          <span className="theory-meta-label">Objectives.</span> {topic.objectives}
+                        </p>
+                      </details>
+                      {!openableTopic ? <p className="theory-pending">Lesson not written yet.</p> : null}
                     </div>
                   </li>
                 )
@@ -321,6 +344,7 @@ export function TheoryModule() {
           </li>
         ))}
       </ol>
+      {visibleUnits.length === 0 ? <p className="theory-pending">No lessons match that search.</p> : null}
     </section>
   )
 }

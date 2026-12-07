@@ -1,10 +1,55 @@
 .ear-page {
   display: grid;
-  gap: 16px;
-  max-width: 1100px;
+  gap: 12px;
+  width: min(1200px, 100%);
   margin: 0 auto;
-  padding: 20px 16px 48px;
+  padding: 16px 16px 40px;
   color: var(--text);
+}
+
+.ear-settings {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.ear-settings summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ear-skill-select {
+  display: none;
+}
+
+.ear-play,
+.ear-row button {
+  min-height: 44px;
+}
+
+@media (max-width: 800px) {
+  .ear-skill-select {
+    display: grid;
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .ear-skill-select select {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    color: var(--text-h);
+    font: inherit;
+  }
+
+  .ear-sections {
+    display: none;
+  }
 }
 
 .ear-kicker {
@@ -17,9 +62,8 @@
 }
 
 .ear-head h1 {
-  margin: 4px 0 8px;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 4px 0 6px;
+  font-size: 1.45rem;
   color: var(--text-h);
 }
 

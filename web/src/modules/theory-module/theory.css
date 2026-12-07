@@ -4,7 +4,7 @@
   justify-content: center;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid transparent;
   font-size: 0.92rem;
   font-weight: 600;
@@ -139,7 +139,7 @@
 .lesson-progress-track {
   height: 6px;
   margin-top: 8px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--bg-muted);
   overflow: hidden;
 }
@@ -439,9 +439,36 @@
 }
 
 .theory-map-page {
-  width: min(920px, 100%);
+  width: min(1100px, 100%);
   margin: 0 auto;
-  padding: 24px 16px 56px;
+  padding: 16px 16px 40px;
+}
+
+.theory-search {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.theory-search input {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.theory-topic details {
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.theory-topic summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: 650;
 }
 
 .theory-map-hero {
@@ -453,8 +480,8 @@
 }
 
 .theory-map-hero h1 {
-  margin: 8px 0 10px;
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  margin: 4px 0 8px;
+  font-size: 1.45rem;
 }
 
 .theory-map-meta {
@@ -476,11 +503,13 @@
 }
 
 .theory-unit {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
   color: var(--text-h);
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .theory-unit-topics {
@@ -640,7 +669,7 @@
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--bg-soft, var(--bg-muted));
   color: var(--text-h);
   font: inherit;

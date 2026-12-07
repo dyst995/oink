@@ -151,6 +151,18 @@ export function MetronomePanel() {
       </div>
       <p className="rh-help">BPM is the {beatUnitLabel(settings.signature)}. {meterLabel(settings.signature)} has {beatsPerBar(settings.signature)} beats in a bar.</p>
 
+      <LiveMetronome
+        parts={liveParts}
+        sequenceNote={sequenceCaption(settings, sequenceNow, snap.playing, snap.countIn)}
+        onCycle={sequencing ? undefined : (index) => {
+          const next = map.map((state, slot) => (slot === index ? cycleAccent(state) : state))
+          update({ accentMap: next })
+        }}
+        onContinue={() => update({ tempo: { ...read().tempo, approvedStep: read().tempo.approvedStep + 1 } })}
+      />
+
+      <details className="rh-advanced">
+        <summary>Meter, subdivision, and display</summary>
       <div className="rh-split">
         <label className="rh-field">
           <span>Meter</span>
@@ -267,18 +279,12 @@ export function MetronomePanel() {
           </button>
         ))}
       </div>
+      </details>
 
-      <LiveMetronome
-        parts={liveParts}
-        sequenceNote={sequenceCaption(settings, sequenceNow, snap.playing, snap.countIn)}
-        onCycle={sequencing ? undefined : (index) => {
-          const next = map.map((state, slot) => (slot === index ? cycleAccent(state) : state))
-          update({ accentMap: next })
-        }}
-        onContinue={() => update({ tempo: { ...read().tempo, approvedStep: read().tempo.approvedStep + 1 } })}
-      />
-
-      <SoundGapTempo calibrating={calibrating} calibrationNote={calibrationNote} onCalibrate={calibrate} />
+      <details className="rh-advanced">
+        <summary>Sound, gaps, and tempo</summary>
+        <SoundGapTempo calibrating={calibrating} calibrationNote={calibrationNote} onCalibrate={calibrate} />
+      </details>
     </div>
   )
 }

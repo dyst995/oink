@@ -84,23 +84,6 @@ export function FunkGrid({
 
       <div className="fk-scroll">
         <div className="fk-table" role="grid" aria-label="Funk rhythm grid">
-          <div className="fk-ruler" role="row">
-            <span className="fk-row-label">Count</span>
-            {COUNT.map((label, index) => (
-              <span key={label + index} className={currentSlot === index ? 'fk-count is-current' : 'fk-count'} role="columnheader">
-                {label}
-              </span>
-            ))}
-          </div>
-          <div className="fk-ruler" role="row">
-            <span className="fk-row-label">Stroke</span>
-            {COUNT.map((_, index) => (
-              <span key={index} className="fk-dir">
-                {strokeDirection(index)}
-              </span>
-            ))}
-          </div>
-
           {groove.bars.map((bar, barIndex) => (
             <div key={barIndex} className={selectedBar === barIndex ? 'fk-bar is-selected' : 'fk-bar'}>
               <div className="fk-bar-meta">
@@ -149,40 +132,56 @@ export function FunkGrid({
                   </button>
                 </div>
               </div>
-              <div className="fk-bar-cells" role="row">
-                <span className="fk-row-label">Play</span>
-              {bar.cells.map((cell, cellIndex) => {
-                const symbol = cellSymbol(cell)
-                const playing = currentBar === barIndex && currentSlot === cellIndex
-                return (
-                  <button
-                    key={cellIndex}
-                    type="button"
-                    role="gridcell"
-                    data-bar={barIndex}
-                    data-cell={cellIndex}
-                    className={[
-                      'fk-cell',
-                      `is-${cell.articulation}`,
-                      cell.accent ? 'is-accent' : '',
-                      cell.locked ? 'is-locked' : '',
-                      playing ? 'is-current' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    aria-label={cellLabel(cell, cellIndex)}
-                    aria-current={playing ? 'true' : undefined}
-                    onClick={() => {
-                      onSelectBar(barIndex)
-                      onCell(barIndex, cellIndex)
-                    }}
-                  >
-                    {cell.accent ? <span className="fk-accent-mark">&gt;</span> : null}
-                    <span>{symbol}</span>
-                    <span className="fk-cell-dir">{strokeDirection(cellIndex)}</span>
-                  </button>
-                )
-              })}
+              <div className="fk-beats">
+                {[0, 1, 2, 3].map((beat) => (
+                  <div key={beat} className="fk-beat" role="row">
+                    <div className="fk-beat-labels">
+                      {COUNT.slice(beat * 4, beat * 4 + 4).map((label, offset) => {
+                        const cellIndex = beat * 4 + offset
+                        return (
+                          <span key={label + cellIndex} className={currentSlot === cellIndex ? 'fk-count is-current' : 'fk-count'}>
+                            {label}
+                            <small>{strokeDirection(cellIndex)}</small>
+                          </span>
+                        )
+                      })}
+                    </div>
+                    <div className="fk-beat-cells">
+                      {bar.cells.slice(beat * 4, beat * 4 + 4).map((cell, offset) => {
+                        const cellIndex = beat * 4 + offset
+                        const symbol = cellSymbol(cell)
+                        const playing = currentBar === barIndex && currentSlot === cellIndex
+                        return (
+                          <button
+                            key={cellIndex}
+                            type="button"
+                            role="gridcell"
+                            data-bar={barIndex}
+                            data-cell={cellIndex}
+                            className={[
+                              'fk-cell',
+                              `is-${cell.articulation}`,
+                              cell.accent ? 'is-accent' : '',
+                              cell.locked ? 'is-locked' : '',
+                              playing ? 'is-current' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                            aria-label={cellLabel(cell, cellIndex)}
+                            aria-current={playing ? 'true' : undefined}
+                            onClick={() => {
+                              onSelectBar(barIndex)
+                              onCell(barIndex, cellIndex)
+                            }}
+                          >
+                            {cell.accent ? <span className="fk-accent-mark">&gt;</span> : null}
+                            <span>{symbol}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}

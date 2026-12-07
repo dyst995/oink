@@ -9,11 +9,11 @@ import './rhythm.css'
 
 type Mode = 'metro' | 'subdivision' | 'pattern' | 'recognition'
 
-const MODES: { id: Mode; label: string; blurb: string }[] = [
-  { id: 'metro', label: 'Metronome', blurb: 'Clicks, accents, gaps, subdivision sequences, and progressive tempo.' },
-  { id: 'subdivision', label: 'Subdivisions', blurb: 'Learn how notes sit on the click.' },
-  { id: 'pattern', label: 'Patterns', blurb: 'Build, generate, and tap mixed rhythms.' },
-  { id: 'recognition', label: 'Recognition', blurb: 'Identify rhythms by ear.' },
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'metro', label: 'Metronome' },
+  { id: 'subdivision', label: 'Subdivisions' },
+  { id: 'pattern', label: 'Patterns' },
+  { id: 'recognition', label: 'Recognition' },
 ]
 
 export function RhythmModule() {
@@ -22,15 +22,6 @@ export function RhythmModule() {
   return (
     <MetronomeProvider>
       <section className="rhythm-module" aria-label="Metronome and rhythm">
-        <header className="rh-hero">
-          <p className="rh-kicker">Practice</p>
-          <h1>Metronome</h1>
-          <p>
-            A precise click for daily practice, plus trainers that connect counting, notation, and feel.
-            Only one click engine runs at a time.
-          </p>
-        </header>
-
         <div className="rh-chip-row" role="tablist" aria-label="Rhythm modes">
           {MODES.map((item) => (
             <button
@@ -48,7 +39,6 @@ export function RhythmModule() {
             </button>
           ))}
         </div>
-        <p className="rh-help">{MODES.find((item) => item.id === mode)?.blurb}</p>
 
         {mode === 'metro' ? <MetronomePanel /> : null}
         {mode === 'subdivision' ? <SubdivisionTrainer /> : null}

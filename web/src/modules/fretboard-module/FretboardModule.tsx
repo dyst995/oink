@@ -111,16 +111,6 @@ export function FretboardModule() {
 
   return (
     <section className="fretboard-module" aria-label="Fretboard">
-      <header className="fx-hero">
-        <p className="fx-kicker">{view === 'practice' ? 'Practice' : 'Explorer'}</p>
-        <h1>Fretboard</h1>
-        <p>
-          {view === 'practice'
-            ? 'Practice notes, degrees, and positions for any scale already on the neck.'
-            : 'Choose a root and pattern, then inspect notes on the neck. Standard tuning, low to high: E A D G B e.'}
-        </p>
-      </header>
-
       <div className="fx-chip-row" role="tablist" aria-label="Fretboard views">
         <button
           type="button"

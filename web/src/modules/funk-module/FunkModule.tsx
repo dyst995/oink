@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { setPracticeFocus } from '../../lib/practiceFocus.ts'
 import { getMetronomeEngine, IDLE_SNAPSHOT, type TransportSnapshot } from '../rhythm-module/audio/engine.ts'
 import type { Mix } from '../rhythm-module/audio/sounds.ts'
 import { describeTempoMap, type TempoSpan } from '../rhythm-module/theory/tempo.ts'
@@ -31,6 +32,7 @@ export function FunkModule() {
   const [notice, setNotice] = useState('')
   const [snapshot, setSnapshot] = useState<TransportSnapshot>(IDLE_SNAPSHOT)
   const [recipe, setRecipe] = useState({ start: 50, step: 5, barsEach: 4, count: 5, fast: 80 })
+  const [focus, setFocus] = useState(false)
   const storeRef = useRef(store)
   const grooveRef = useRef<FunkGroove | null>(null)
   const countInRef = useRef(store.settings.countInBars)
@@ -153,6 +155,11 @@ export function FunkModule() {
     actions.current = { play, pause }
   })
 
+  useEffect(() => {
+    setPracticeFocus(focus)
+    return () => setPracticeFocus(false)
+  }, [focus])
+
   function patchSettings(patch: Partial<FunkSettings>) {
     setStore((current) => ({ ...current, settings: { ...current.settings, ...patch } }))
   }
@@ -224,34 +231,26 @@ export function FunkModule() {
         : `Bar ${head ? head.barIndex + 1 : 1} · beat ${snapshot.beat + 1} · ${syllable} · ${snapshot.bpm} BPM · pass ${pass}`
 
   return (
-    <section className="fk-page" aria-label="Funk rhythm training">
-      <header className="fk-hero">
-        <p className="fk-kicker">Practice</p>
-        <h1>Funk rhythm</h1>
-        <p>
-          Strum on every subdivision. C is a sounded stroke, X is a mute, – is a silent stroke, S lets the last sound ring, and &gt; is an accent. Downstrokes and upstrokes stay in place even when you miss the strings.
-        </p>
-      </header>
-
+    <section className={focus ? 'fk-page is-focus' : 'fk-page'} aria-label="Funk rhythm training">
       <div className="fk-layout">
         <aside className="fk-library" aria-label="Exercise library">
-          <div className="fk-stage-row" role="tablist" aria-label="Stages">
-            {STAGES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={stage === item.id}
-                className={stage === item.id ? 'fk-chip is-active' : 'fk-chip'}
-                onClick={() => setStage(item.id)}
-              >
-                {item.id}. {item.title}
-              </button>
-            ))}
-            <button type="button" role="tab" aria-selected={stage === 'saved'} className={stage === 'saved' ? 'fk-chip is-active' : 'fk-chip'} onClick={() => setStage('saved')}>
-              Saved
-            </button>
-          </div>
+          <label className="fk-stage-select">
+            Stage
+            <select
+              value={String(stage)}
+              onChange={(event) => {
+                const value = event.target.value
+                setStage(value === 'saved' ? 'saved' : (Number(value) as FunkStage))
+              }}
+            >
+              {STAGES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.id}. {item.title}
+                </option>
+              ))}
+              <option value="saved">Saved</option>
+            </select>
+          </label>
           <p className="fk-help">{stage === 'saved' ? 'Grooves you saved in this browser.' : STAGES[stage - 1]?.blurb}</p>
           <div className="fk-exercise-list">
             {listed.length === 0 ? <p className="fk-help">Nothing saved yet. Edit a pattern and choose Save.</p> : null}
@@ -386,6 +385,9 @@ export function FunkModule() {
             </button>
             <button type="button" onClick={pause} disabled={!playing}>Pause</button>
             <button type="button" onClick={stop} disabled={!playing && pausedTick === null}>Stop</button>
+            <button type="button" aria-pressed={focus} onClick={() => setFocus((value) => !value)}>
+              {focus ? 'Exit focus' : 'Focus'}
+            </button>
             <label>
               BPM
               <input type="number" min={20} max={300} value={store.settings.bpm} onChange={(event) => patchSettings({ bpm: Number(event.target.value) })} />

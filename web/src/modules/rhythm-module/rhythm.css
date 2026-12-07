@@ -12,8 +12,7 @@
 
 .rh-hero h1 {
   margin: 0 0 8px;
-  font-family: var(--font-display, inherit);
-  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-size: 1.45rem;
   color: var(--text-h);
 }
 
@@ -64,7 +63,29 @@
 }
 
 .rh-transport {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 5;
   justify-content: space-between;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.rh-advanced {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  overflow-wrap: anywhere;
+}
+
+.rh-advanced summary {
+  cursor: pointer;
+  font-weight: 700;
 }
 
 .rh-bpm {
@@ -134,7 +155,7 @@
   margin: 0;
   padding: 7px 11px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-h);
   font: inherit;
@@ -160,7 +181,7 @@
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-h);
   font: inherit;
@@ -469,7 +490,7 @@ button.rh-slot {
 .rh-timeline {
   position: relative;
   height: 18px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--bg-muted);
 }
 
@@ -553,17 +574,25 @@ button.rh-slot {
   gap: 12px;
 }
 
+.rh-panel,
+.rh-advanced,
+.rh-sequence,
+.rh-sequence-list {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .rh-sequence {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
+  gap: 6px;
+  align-items: stretch;
 }
 
 .rh-sequence-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -571,13 +600,15 @@ button.rh-slot {
 }
 
 .rh-sequence-step {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 4.4rem auto;
+  gap: 6px;
   align-items: center;
-  padding: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .rh-sequence-step.is-current {
@@ -597,11 +628,29 @@ button.rh-slot {
 }
 
 .rh-sequence-step .rh-field {
-  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.rh-sequence-step .rh-field input,
+.rh-sequence-step .rh-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
 }
 
 .rh-sequence-step .rh-sequence-bars {
-  flex: 0 0 5.5rem;
+  width: 4.4rem;
+}
+
+.rh-sequence-actions {
+  grid-column: 1 / -1;
+}
+
+.rh-advanced .rh-help,
+.rh-sequence .rh-help {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .rh-sequence-actions {

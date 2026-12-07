@@ -11,7 +11,7 @@
 .fk-hero h1,
 .fk-title-row h2 {
   margin: 0 0 8px;
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-size: 1.45rem;
 }
 
 .fk-hero p,
@@ -20,7 +20,8 @@
 .fk-notes {
   margin: 0;
   max-width: 68ch;
-  line-height: 1.5;
+  line-height: 1.35;
+  font-size: 0.88rem;
 }
 
 .fk-kicker {
@@ -51,7 +52,13 @@
 
 .fk-library,
 .fk-practice {
-  padding: 14px;
+  padding: 10px 12px;
+}
+
+.fk-library {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .fk-practice {
@@ -81,7 +88,7 @@
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--bg-soft);
   color: var(--text-h);
   font-weight: 600;
@@ -224,7 +231,7 @@
 }
 
 .fk-fret.is-dot {
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--accent);
   color: var(--on-accent);
   border-bottom-color: var(--accent);
@@ -237,17 +244,81 @@
 }
 
 .fk-scroll {
-  overflow-x: auto;
+  overflow-x: clip;
   max-width: 100%;
 }
 
-.fk-ruler,
-.fk-bar-cells {
+.fk-beats {
   display: grid;
-  grid-template-columns: 4.2rem repeat(16, minmax(2.15rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fk-beat {
+  display: grid;
   gap: 4px;
-  align-items: stretch;
-  min-width: 640px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.fk-beat-labels,
+.fk-beat-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.fk-count small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 650;
+}
+
+.fk-stage-select {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.fk-stage-select select {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.fk-page.is-focus .fk-hero,
+.fk-page.is-focus .fk-library,
+.fk-page.is-focus .fk-panel,
+.fk-page.is-focus .fk-tool-row,
+.fk-page.is-focus .fk-bar-actions,
+.fk-page.is-focus .fk-edit-row,
+.fk-page.is-focus .fk-diagram {
+  display: none;
+}
+
+.fk-page.is-focus .fk-beats {
+  gap: 10px;
+}
+
+.fk-page.is-focus .fk-cell {
+  min-height: 64px;
+  font-size: 1.15rem;
+}
+
+.fk-transport {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
 }
 
 .fk-row-label,
@@ -464,7 +535,17 @@
   }
 }
 
+@media (max-width: 979px) {
+  .fk-practice {
+    order: -1;
+  }
+}
+
 @media (max-width: 720px) {
+  .fk-beats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .fk-cell {
     min-height: 46px;
   }

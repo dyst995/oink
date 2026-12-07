@@ -42,15 +42,6 @@ export function TriadExplorer() {
 
   return (
     <section className="triad-explorer" aria-label="Guitar triad explorer">
-      <header className="triad-hero">
-        <p className="triad-kicker">Study tool</p>
-        <h1>Triad explorer</h1>
-        <p>
-          Pick a root and see major, minor, diminished, and augmented triads in root position and
-          both inversions — derived from standard tuning pitches, not memorized shapes.
-        </p>
-      </header>
-
       <div className="triad-controls" role="group" aria-label="Triad controls">
         <label className="triad-field">
           <span>Root</span>

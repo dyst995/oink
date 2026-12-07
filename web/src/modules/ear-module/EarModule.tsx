@@ -70,11 +70,16 @@ export function EarModule() {
 
   return (
     <section className="ear-page" aria-label="Ear training">
-      <header className="ear-head">
-        <p className="ear-kicker">Practice</p>
-        <h1>Ear training</h1>
-        <p>Hear whether a pitch is the same, sharp, or flat, then use that to tune a guitar. The tones are calculated from A4 = {store.settings.a4} Hz.</p>
-      </header>
+      <label className="ear-skill-select">
+        Exercise
+        <select value={section} onChange={(event) => setSection(event.target.value as SectionId)}>
+          {SECTIONS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="ear-sections" role="tablist" aria-label="Ear training sections">
         {SECTIONS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={section === item.id} className={section === item.id ? 'is-active' : ''} onClick={() => setSection(item.id)}>
@@ -82,7 +87,12 @@ export function EarModule() {
           </button>
         ))}
       </div>
-      {section === 'stats' ? null : <OptionsBar settings={exerciseSettings} onChange={patch} />}
+      {section === 'stats' ? null : (
+        <details className="ear-settings">
+          <summary>Audio and difficulty</summary>
+          <OptionsBar settings={exerciseSettings} onChange={patch} />
+        </details>
+      )}
       {section === 'higher-lower' || section === 'same-different' || section === 'sharp-flat' ? (
         <Discrimination key={section} kind={section} settings={exerciseSettings} onTrial={record} onRestart={() => undefined} />
       ) : null}

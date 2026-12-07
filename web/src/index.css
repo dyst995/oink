@@ -8,32 +8,33 @@
   --code-bg: light-dark(#e9ebf0, #22262e);
   --accent-bg: var(--accent-soft);
 
-  --bg: light-dark(#f3f4f6, #050608);
-  --bg-elevated: light-dark(#ffffff, #121417);
-  --bg-muted: light-dark(#e9ebf0, #22262e);
-  --bg-soft: light-dark(#f8f9fb, #0b0d10);
-  --text: light-dark(#3d4452, #f2f4f8);
-  --text-h: light-dark(#0f1724, #ffffff);
-  --text-muted: light-dark(#6b7285, #c4cad6);
-  --border: light-dark(#d8dde6, #4a5160);
-  --border-strong: light-dark(#c5cad6, #6b7384);
-  --accent: light-dark(#0f766e, #4af0da);
-  --accent-hover: light-dark(#0d5f59, #7df6e6);
-  --accent-soft: light-dark(rgba(15, 118, 110, 0.1), rgba(74, 240, 218, 0.18));
-  --accent-border: light-dark(rgba(15, 118, 110, 0.35), rgba(74, 240, 218, 0.7));
-  --on-accent: light-dark(#ffffff, #021411);
-  --success: light-dark(#15803d, #5dff96);
-  --success-soft: light-dark(rgba(21, 128, 61, 0.12), rgba(93, 255, 150, 0.16));
-  --warning: light-dark(#b45309, #ffd24a);
-  --danger: light-dark(#b91c1c, #ff8a84);
-  --danger-soft: light-dark(rgba(185, 28, 28, 0.1), rgba(255, 138, 132, 0.16));
-  --shadow-sm: light-dark(0 1px 2px rgba(15, 23, 36, 0.05), 0 1px 2px rgba(0, 0, 0, 0.7));
-  --shadow-md: light-dark(0 8px 24px rgba(15, 23, 36, 0.08), 0 12px 32px rgba(0, 0, 0, 0.7));
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --header-h: 56px;
-  --sidebar-w: 280px;
+  --bg: light-dark(#f5f7f8, #101418);
+  --bg-elevated: light-dark(#ffffff, #181e24);
+  --bg-muted: light-dark(#e7ecef, #202830);
+  --bg-soft: light-dark(#f5f7f8, #202830);
+  --text: light-dark(#17212b, #e8edf2);
+  --text-h: light-dark(#17212b, #e8edf2);
+  --text-muted: light-dark(#64748b, #98a5b3);
+  --border: light-dark(#dde3e8, #303a44);
+  --border-strong: light-dark(#c5ced6, #44515d);
+  --accent: light-dark(#0f766e, #2dd4bf);
+  --accent-hover: light-dark(#115e59, #5eead4);
+  --accent-soft: light-dark(#e2f2ef, #173b39);
+  --accent-border: light-dark(rgba(15, 118, 110, 0.4), rgba(45, 212, 191, 0.55));
+  --on-accent: light-dark(#ffffff, #042f2e);
+  --success: light-dark(#15803d, #4ade80);
+  --success-soft: light-dark(rgba(21, 128, 61, 0.12), rgba(74, 222, 128, 0.16));
+  --warning: light-dark(#b45309, #fbbf24);
+  --danger: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(rgba(185, 28, 28, 0.1), rgba(248, 113, 113, 0.16));
+  --shadow-sm: light-dark(0 1px 0 rgba(23, 33, 43, 0.04), 0 1px 0 rgba(0, 0, 0, 0.4));
+  --shadow-md: light-dark(0 8px 20px rgba(23, 33, 43, 0.06), 0 10px 24px rgba(0, 0, 0, 0.35));
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --header-h: 48px;
+  --sidebar-w: 228px;
+  --tab-h: 0px;
   --practice-w: 340px;
   --reader-w: 720px;
   --focus: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
@@ -41,7 +42,8 @@
   color-scheme: light dark;
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   color: var(--text);
   background: var(--bg);
@@ -89,11 +91,33 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-weight: 650;
   color: var(--text-h);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   margin: 0;
+}
+
+h1 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.12rem;
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: 0.98rem;
+}
+
+.lesson-reader h1,
+.lesson-header h1,
+.brand-serif {
+  font-family: var(--font-display);
+  font-weight: 560;
+  letter-spacing: -0.03em;
 }
 
 p {

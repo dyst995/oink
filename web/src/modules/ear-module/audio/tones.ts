@@ -18,7 +18,22 @@ export class ToneBench {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
   private live: Live[] = []
+  private listeners = new Set<(playing: boolean) => void>()
+  private sounding = false
+  private timer = 0
   volume = 0.45
+
+  subscribe(listener: (playing: boolean) => void): () => void {
+    this.listeners.add(listener)
+    listener(this.sounding)
+    return () => this.listeners.delete(listener)
+  }
+
+  private setSounding(value: boolean) {
+    if (this.sounding === value) return
+    this.sounding = value
+    this.listeners.forEach((listener) => listener(value))
+  }
 
   setVolume(value: number) {
     this.volume = Math.min(1, Math.max(0, value))
@@ -36,12 +51,19 @@ export class ToneBench {
     void ctx.resume()
     const start = ctx.currentTime + 0.06
     const count = Math.max(1, events.length)
+    let end = 0
     for (const event of events) {
       this.schedule(ctx, start + Math.max(0, event.delay), event, 0.85 / Math.sqrt(count))
+      end = Math.max(end, event.delay + event.duration)
     }
+    this.setSounding(events.length > 0)
+    window.clearTimeout(this.timer)
+    this.timer = window.setTimeout(() => this.setSounding(false), Math.max(200, (end + 0.25) * 1000))
   }
 
   stop() {
+    window.clearTimeout(this.timer)
+    this.setSounding(false)
     const now = this.ctx?.currentTime ?? 0
     for (const node of this.live) {
       try {
