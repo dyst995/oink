@@ -1,4 +1,4 @@
-import { createNoiseBuffer, scheduleClick, type Mix } from './sounds.ts'
+import { createNoiseBuffer, isScheduledVoice, scheduleClick, type Mix } from './sounds.ts'
 import { beatTicks, beatsPerBar } from '../theory/duration.ts'
 import {
   startClock,
@@ -57,14 +57,14 @@ export class MetronomeEngine {
   private endTimer = 0
   private onEnded: (() => void) | null = null
 
-  start(spec: TransportSpec, bpm: number, onEnded?: () => void) {
+  start(spec: TransportSpec, bpm: number, onEnded?: () => void, fromTick = 0) {
     this.halt(false)
     const ctx = this.ensure()
     if (!ctx) return false
     void ctx.resume()
     this.spec = spec
     this.onEnded = onEnded ?? null
-    this.clock = startClock(bpm, ctx.currentTime + 0.05)
+    this.clock = startClock(bpm, ctx.currentTime + 0.05, fromTick)
     this.playing = true
     const generation = ++this.generation
     this.pump(generation)
@@ -78,6 +78,15 @@ export class MetronomeEngine {
     this.onEnded = null
     ended?.()
     this.halt(true)
+  }
+
+  /** Halt the clock without treating it as a finished exercise. Returns the tick to resume from. */
+  pause(): number | null {
+    if (!this.playing || !this.clock || !this.spec) return null
+    const tick = this.snapshot().tick
+    this.onEnded = null
+    this.halt(true)
+    return tick
   }
 
   setMix(mix: Mix) {
@@ -170,7 +179,7 @@ export class MetronomeEngine {
     const noise = this.noise
     if (!ctx || !master || !noise) return
     for (const voice of voices) {
-      if (voice !== 'accent' && voice !== 'beat' && voice !== 'subdivision' && voice !== 'rhythm' && voice !== 'rhythm-accent') continue
+      if (!isScheduledVoice(voice)) continue
       this.nodes.push(...scheduleClick(ctx, master, noise, when, voice, this.mix))
     }
     const now = ctx.currentTime

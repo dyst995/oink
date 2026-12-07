@@ -7,6 +7,24 @@ export type Mix = {
   beat: number
   subdivision: number
   click: ClickKind
+  /** Funk chord stabs. Omitted mixes keep the metronome behavior. */
+  chord?: number
+  /** Funk muted strums. */
+  mute?: number
+  /** Volume used instead of the stroke volume when the stroke is accented. */
+  funkAccent?: number
+}
+
+export function isScheduledVoice(voice: string): voice is Voice {
+  return (
+    voice === 'accent' ||
+    voice === 'beat' ||
+    voice === 'subdivision' ||
+    voice === 'rhythm' ||
+    voice === 'rhythm-accent' ||
+    voice.startsWith('funk-chord') ||
+    voice.startsWith('funk-mute')
+  )
 }
 
 export function scheduleClick(
@@ -19,6 +37,7 @@ export function scheduleClick(
 ): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
   const amount = voiceGain(voice, mix)
   if (amount <= 0.001 || when < ctx.currentTime - 0.03) return []
+  if (voice.startsWith('funk-')) return funkHit(ctx, destination, noise, when, amount, voice)
   if (voice === 'rhythm' || voice === 'rhythm-accent') return pluck(ctx, destination, when, amount, voice === 'rhythm-accent')
   if (mix.click === 'mechanical') return noiseClick(ctx, destination, noise, when, amount, 0.03, 1800)
   if (mix.click === 'woodblock') return woodblock(ctx, destination, noise, when, amount)
@@ -34,6 +53,14 @@ function voiceGain(voice: Voice, mix: Mix): number {
   if (voice === 'beat') return master * clampUnit(mix.beat)
   if (voice === 'subdivision') return master * clampUnit(mix.subdivision)
   if (voice === 'rhythm-accent') return master * Math.min(1, clampUnit(mix.beat) + 0.2)
+  if (voice.startsWith('funk-mute')) {
+    const base = clampUnit(mix.mute ?? 0.7)
+    return master * (voice.includes('accent') ? clampUnit(mix.funkAccent ?? base) : base)
+  }
+  if (voice.startsWith('funk-chord')) {
+    const base = clampUnit(mix.chord ?? 0.75)
+    return master * (voice.includes('accent') ? clampUnit(mix.funkAccent ?? base) : base)
+  }
   return master * 0.75
 }
 
@@ -101,6 +128,61 @@ function noiseClick(
   source.buffer = noise
   filter.type = 'highpass'
   filter.frequency.setValueAtTime(frequency, when)
+  gain.gain.setValueAtTime(amount, when)
+  gain.gain.exponentialRampToValueAtTime(0.001, when + decay)
+  source.connect(filter)
+  filter.connect(gain)
+  gain.connect(destination)
+  source.start(when)
+  source.stop(when + decay + 0.02)
+  return [{ source, gain, end: when + decay + 0.02 }]
+}
+
+function funkHit(
+  ctx: AudioContext,
+  destination: AudioNode,
+  noise: AudioBuffer,
+  when: number,
+  amount: number,
+  voice: string,
+): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
+  if (voice.startsWith('funk-mute')) return chuck(ctx, destination, noise, when, amount, voice.includes('accent'))
+  const decay = voice.includes('-h8') ? 0.62 : voice.includes('-h4') ? 0.36 : voice.includes('-h2') ? 0.2 : 0.11
+  return chordStab(ctx, destination, noise, when, amount, decay, voice.includes('accent'))
+}
+
+function chordStab(
+  ctx: AudioContext,
+  destination: AudioNode,
+  noise: AudioBuffer,
+  when: number,
+  amount: number,
+  decay: number,
+  accent: boolean,
+): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
+  const frequencies = accent ? [196, 294, 370] : [174.6, 261.6, 311.1]
+  const notes = frequencies.map((frequency, index) =>
+    tone(ctx, destination, when, amount * (index === 0 ? 0.7 : 0.38), frequency, 'triangle', decay),
+  )
+  return [...notes.flat(), ...noiseClick(ctx, destination, noise, when, amount * 0.18, 0.02, accent ? 900 : 700)]
+}
+
+function chuck(
+  ctx: AudioContext,
+  destination: AudioNode,
+  noise: AudioBuffer,
+  when: number,
+  amount: number,
+  accent: boolean,
+): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
+  const source = ctx.createBufferSource()
+  const filter = ctx.createBiquadFilter()
+  const gain = ctx.createGain()
+  const decay = accent ? 0.05 : 0.035
+  source.buffer = noise
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(accent ? 1400 : 900, when)
+  filter.Q.setValueAtTime(0.7, when)
   gain.gain.setValueAtTime(amount, when)
   gain.gain.exponentialRampToValueAtTime(0.001, when + decay)
   source.connect(filter)

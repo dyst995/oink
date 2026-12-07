@@ -32,7 +32,7 @@ import {
   tickAtTime,
 } from '../theory/schedule.ts'
 import { buildMetronomeSpec, DEFAULT_SETTINGS } from '../theory/spec.ts'
-import { bpmForBar } from '../theory/tempo.ts'
+import { bpmForBar, bpmFromMap } from '../theory/tempo.ts'
 import { createSequenceClock, createSubdivisionClock, describeSequence, sequencePlace } from '../theory/subdivision.ts'
 import { generateQuestion, uniformPattern } from '../theory/questions.ts'
 import { normalizeSettings } from '../storage.ts'
@@ -151,6 +151,61 @@ const step = bpmForBar(
   4,
 )
 assert(step === 70, `tempo ladder returned ${step}`)
+
+const tempoSpans = [
+  { bars: 2, bpm: 80 },
+  { bars: 3, bpm: 100 },
+  { bars: 1, bpm: 120 },
+]
+assert(bpmFromMap(tempoSpans, true, -1, 60) === 80)
+assert(bpmFromMap(tempoSpans, true, 0, 60) === 80)
+assert(bpmFromMap(tempoSpans, true, 1, 60) === 80)
+assert(bpmFromMap(tempoSpans, true, 2, 60) === 100)
+assert(bpmFromMap(tempoSpans, true, 4, 60) === 100)
+assert(bpmFromMap(tempoSpans, true, 5, 60) === 120)
+assert(bpmFromMap(tempoSpans, true, 6, 60) === 80, 'a repeating tempo progression returns to the first tempo')
+assert(bpmFromMap(tempoSpans, false, 8, 60) === 120, 'a finished progression holds the last tempo')
+
+const mapped = {
+  ...DEFAULT_SETTINGS,
+  countInBars: 0,
+  bpm: 60,
+  tempo: {
+    ...DEFAULT_SETTINGS.tempo,
+    kind: 'bars',
+    enabled: false,
+    loop: false,
+    spans: [
+      { bars: 2, bpm: 80 },
+      { bars: 1, bpm: 100 },
+    ],
+  },
+}
+const tempoSpec = buildMetronomeSpec(() => mapped)
+const tempoClicks = projectClock(tempoSpec, barTicks(four) * 3, 0, 60)
+const tempoAt = (tick) => tempoClicks.find((event) => event.tick === tick)
+assert(tempoAt(0)?.bpm === 80, 'the first bar uses its own tempo')
+assert(tempoAt(beatTicks(four))?.bpm === 80)
+assert(tempoAt(barTicks(four) * 2)?.bpm === 100, 'the tempo changes on the downbeat of the next step')
+
+const storedTempo = normalizeSettings({
+  tempo: {
+    enabled: true,
+    kind: 'bars',
+    loop: false,
+    spans: [
+      { bars: 4, bpm: 70 },
+      { bars: 0, bpm: 999 },
+    ],
+  },
+})
+assert(storedTempo.tempo.kind === 'bars')
+assert(storedTempo.tempo.enabled === false)
+assert(storedTempo.tempo.loop === false)
+assert(storedTempo.tempo.spans[0].bpm === 70)
+assert(storedTempo.tempo.spans[1].bars === 1)
+assert(storedTempo.tempo.spans[1].bpm === 300)
+assert(normalizeSettings({ tempo: { enabled: true } }).tempo.kind === 'ladder')
 
 const subdiv = createSubdivisionClock({
   signature: four,

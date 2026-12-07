@@ -33,7 +33,7 @@ import { cycleAccent, notesPerBar } from './theory/grid.ts'
 import { uniformPattern } from './theory/questions.ts'
 import { gapSilent, placeInBar } from './theory/schedule.ts'
 import { estimateLatency } from './theory/accuracy.ts'
-import { bpmForBar, nextTempoStep } from './theory/tempo.ts'
+import { bpmForBar, describeTempoMap, nextTempoStep, tempoAtBar, type TempoSpan } from './theory/tempo.ts'
 
 export function MetronomePanel() {
   const practice = usePracticeControls()
@@ -524,25 +524,136 @@ function SoundGapTempo({ calibrating, calibrationNote, onCalibrate }: { calibrat
           <NumberField label="Mute chance %" value={Math.round(settings.gap.muteChance * 100)} min={0} max={100} onChange={(value) => update({ gap: { ...settings.gap, muteChance: value / 100 } })} />
         ) : null}
       </div>
-      <label className="rh-check">
-        <input type="checkbox" checked={settings.tempo.enabled} onChange={(event) => update({ tempo: { ...settings.tempo, enabled: event.target.checked, approvedStep: 0 } })} />
-        Progressive tempo, from {settings.bpm} toward {settings.tempo.targetBpm}
-      </label>
-      {settings.tempo.enabled ? (
+      <div className="rh-chip-row" role="group" aria-label="Tempo plan">
+        {(['steady', 'ladder', 'bars'] as const).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className={settings.tempo.kind === kind ? 'rh-chip is-active' : 'rh-chip'}
+            onClick={() => update({ tempo: { ...settings.tempo, kind, enabled: kind === 'ladder', approvedStep: 0 } })}
+          >
+            {kind === 'steady' ? 'One tempo' : kind === 'ladder' ? 'Ladder' : 'Bar tempos'}
+          </button>
+        ))}
+      </div>
+      {settings.tempo.kind === 'ladder' ? (
         <div className="rh-split">
           <NumberField label="Target" value={settings.tempo.targetBpm} min={20} max={300} onChange={(targetBpm) => update({ tempo: { ...settings.tempo, targetBpm } })} />
           <NumberField label="Step" value={settings.tempo.increment} min={-40} max={40} onChange={(increment) => update({ tempo: { ...settings.tempo, increment: increment || 5 } })} />
           <NumberField label="Bars before increase" value={settings.tempo.barsPerStep} min={1} max={64} onChange={(barsPerStep) => update({ tempo: { ...settings.tempo, barsPerStep } })} />
           <label className="rh-check"><input type="checkbox" checked={settings.tempo.manual} onChange={(event) => update({ tempo: { ...settings.tempo, manual: event.target.checked } })} /> Confirm each tempo</label>
           <label className="rh-check"><input type="checkbox" checked={settings.tempo.repeat} onChange={(event) => update({ tempo: { ...settings.tempo, repeat: event.target.checked } })} /> Hold this tempo</label>
-          <p className="rh-help">First step is {current} BPM. Changes land on a beat.</p>
+          <p className="rh-help">Climbs from {settings.bpm} toward {settings.tempo.targetBpm}. First step is {current} BPM. Changes land on a beat.</p>
         </div>
       ) : null}
+      {settings.tempo.kind === 'bars' ? <TempoMapEditor /> : null}
       <div className="rh-split">
         <NumberField label="Latency ms" value={settings.latencyMs} min={-200} max={200} onChange={(latencyMs) => update({ latencyMs })} />
         <button type="button" className="rh-btn" onClick={onCalibrate} disabled={calibrating}>{calibrating ? 'Listening…' : 'Calibrate'}</button>
       </div>
       <p className="rh-help">{calibrationNote || 'Accuracy scores are estimates. Hardware and the browser add a delay, so calibrate if every tap looks early or late by the same amount.'}</p>
+    </div>
+  )
+}
+
+function TempoMapEditor() {
+  const { settings, update } = usePracticeControls()
+  const snap = useTransport()
+  const spans = settings.tempo.spans
+  const playBar = snap.bar - settings.countInBars
+  const place = tempoAtBar(spans, settings.tempo.loop, snap.playing ? playBar : -1, settings.bpm)
+  const activeIndex = snap.playing ? place.index : -1
+
+  function commit(next: TempoSpan[]) {
+    update({ tempo: { ...settings.tempo, spans: next } })
+  }
+
+  function addSpan() {
+    if (spans.length >= 24) return
+    const last = spans[spans.length - 1]
+    commit([...spans, { bars: last?.bars ?? 4, bpm: clampBpm((last?.bpm ?? settings.bpm) + 10) }])
+  }
+
+  let cursor = 1
+  return (
+    <div className="rh-sequence">
+      <ol className="rh-sequence-list">
+        {spans.map((span, index) => {
+          const start = cursor
+          const end = cursor + span.bars - 1
+          cursor += span.bars
+          const range = start === end ? `Bar ${start}` : `Bars ${start}–${end}`
+          return (
+            <li key={index} className={index === activeIndex ? 'rh-sequence-step is-current' : 'rh-sequence-step'}>
+              <span className="rh-sequence-index rh-sequence-range">{range}</span>
+              <label className="rh-field rh-sequence-bars">
+                <span className="rh-sr">Bars at this tempo</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={64}
+                  value={span.bars}
+                  onChange={(event) => {
+                    const bars = Math.min(64, Math.max(1, Math.round(Number(event.target.value)) || 1))
+                    commit(spans.map((item, itemIndex) => (itemIndex === index ? { ...item, bars } : item)))
+                  }}
+                />
+              </label>
+              <span>bars at</span>
+              <label className="rh-field rh-sequence-bars">
+                <span className="rh-sr">BPM for {range}</span>
+                <input
+                  type="number"
+                  min={20}
+                  max={300}
+                  value={span.bpm}
+                  onChange={(event) => {
+                    const bpm = clampBpm(Number(event.target.value))
+                    commit(spans.map((item, itemIndex) => (itemIndex === index ? { ...item, bpm } : item)))
+                  }}
+                />
+              </label>
+              <span>BPM</span>
+              <div className="rh-sequence-actions">
+                <button type="button" className="rh-btn" disabled={index === 0} onClick={() => {
+                  const next = [...spans]
+                  const previous = next[index - 1]
+                  const current = next[index]
+                  if (!previous || !current) return
+                  next[index - 1] = current
+                  next[index] = previous
+                  commit(next)
+                }}>Up</button>
+                <button type="button" className="rh-btn" disabled={index === spans.length - 1} onClick={() => {
+                  const next = [...spans]
+                  const current = next[index]
+                  const following = next[index + 1]
+                  if (!current || !following) return
+                  next[index] = following
+                  next[index + 1] = current
+                  commit(next)
+                }}>Down</button>
+                <button type="button" className="rh-btn" disabled={spans.length === 1} onClick={() => commit(spans.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <button type="button" className="rh-btn" onClick={addSpan} disabled={spans.length >= 24}>Add tempo</button>
+      <label className="rh-check">
+        <input
+          type="checkbox"
+          checked={settings.tempo.loop}
+          onChange={(event) => update({ tempo: { ...settings.tempo, loop: event.target.checked } })}
+        />
+        Repeat the progression
+      </label>
+      <p className="rh-help">
+        {describeTempoMap(spans, settings.tempo.loop, settings.bpm)}
+        {' '}
+        {snap.playing && place.holding ? `Holding ${place.bpm} BPM.` : snap.playing ? `Now ${place.bpm} BPM.` : 'The next tempo starts on the downbeat.'}
+        {' '}Count-in uses the first tempo.
+      </p>
     </div>
   )
 }

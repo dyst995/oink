@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './layout/AppLayout.tsx'
+import { EarModule } from './modules/ear-module/index.ts'
+import { FunkModule } from './modules/funk-module/index.ts'
 import { FretboardModule } from './modules/fretboard-module/index.ts'
 import { RhythmModule } from './modules/rhythm-module/index.ts'
 import { TriadExplorer } from './modules/triad-explorer-module/index.ts'
@@ -32,6 +34,22 @@ export function AppRoutes() {
           element={
             <div id="panel-triads">
               <TriadExplorer />
+            </div>
+          }
+        />
+        <Route
+          path="funk"
+          element={
+            <div id="panel-funk">
+              <FunkModule />
+            </div>
+          }
+        />
+        <Route
+          path="ear"
+          element={
+            <div id="panel-ear">
+              <EarModule />
             </div>
           }
         />

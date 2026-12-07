@@ -10,7 +10,7 @@ export function IndexPage() {
     <section className="home-page" aria-label="Home">
       <div className="home-hero">
         <p className="home-kicker">Guitar theory studio</p>
-        <h1>Unfret</h1>
+        <h1>Fretwise</h1>
         <p>
           A progressive guitar theory curriculum with fretboard practice — built for focused study
           on desktop and phone.
@@ -32,6 +32,12 @@ export function IndexPage() {
           </Link>
           <Link className="home-btn home-btn-secondary" to="/triads">
             Triad explorer
+          </Link>
+          <Link className="home-btn home-btn-secondary" to="/funk">
+            Funk rhythm
+          </Link>
+          <Link className="home-btn home-btn-secondary" to="/ear">
+            Ear training
           </Link>
         </div>
       </div>

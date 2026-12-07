@@ -1,7 +1,19 @@
 import { beatTicks, beatsPerBar, clampBpm, type TimeSignature } from './duration.ts'
 import type { AccentState } from './grid.ts'
 
-export type Voice = 'accent' | 'beat' | 'subdivision' | 'rhythm' | 'rhythm-accent'
+export type FunkVoice =
+  | 'funk-chord'
+  | 'funk-chord-accent'
+  | 'funk-mute'
+  | 'funk-mute-accent'
+  | 'funk-chord-h2'
+  | 'funk-chord-accent-h2'
+  | 'funk-chord-h4'
+  | 'funk-chord-accent-h4'
+  | 'funk-chord-h8'
+  | 'funk-chord-accent-h8'
+
+export type Voice = 'accent' | 'beat' | 'subdivision' | 'rhythm' | 'rhythm-accent' | FunkVoice
 
 export type Segment = {
   tick: number
@@ -45,9 +57,10 @@ export type GapPlan = {
   seed: number
 }
 
-export function startClock(bpm: number, audioTime: number): Clock {
+export function startClock(bpm: number, audioTime: number, fromTick = 0): Clock {
   const safe = clampBpm(bpm)
-  return { tick: 0, bpm: safe, segments: [{ tick: 0, time: audioTime, bpm: safe }] }
+  const tick = Number.isFinite(fromTick) ? Math.max(0, Math.floor(fromTick)) : 0
+  return { tick, bpm: safe, segments: [{ tick, time: audioTime, bpm: safe }] }
 }
 
 export function timeAtTick(segments: Segment[], tick: number, ticksInBeat: number): number {

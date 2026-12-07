@@ -592,6 +592,10 @@ button.rh-slot {
   font-variant-numeric: tabular-nums;
 }
 
+.rh-sequence-index.rh-sequence-range {
+  min-width: 5.8rem;
+}
+
 .rh-sequence-step .rh-field {
   flex: 1 1 180px;
 }

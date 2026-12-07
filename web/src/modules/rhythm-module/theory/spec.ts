@@ -11,7 +11,7 @@ import { onsets, type RhythmPattern } from './pattern.ts'
 import { metronomeVoices, type GapPlan, type TransportSpec, type Voice } from './schedule.ts'
 import type { SequenceStep } from './subdivision.ts'
 import type { TempoSettings } from './tempo.ts'
-import { bpmForBar } from './tempo.ts'
+import { bpmForBar, bpmFromMap } from './tempo.ts'
 
 export type TransitionMode = 'steady' | 'continuous' | 'fixed'
 
@@ -76,7 +76,8 @@ export function buildMetronomeSpec(
       const beat = beatTicks(signature)
       if (beat <= 0 || tick % beat !== 0) return previous
       const bar = Math.floor(tick / barTicks(signature)) - countInBars
-      if (settings.tempo.enabled) return bpmForBar(settings.tempo, settings.bpm, Math.max(0, bar))
+      if (settings.tempo.kind === 'bars') return bpmFromMap(settings.tempo.spans, settings.tempo.loop, bar, settings.bpm)
+      if (settings.tempo.kind === 'ladder' || settings.tempo.enabled) return bpmForBar(settings.tempo, settings.bpm, Math.max(0, bar))
       return clampBpm(settings.bpm)
     },
     doneAt(tick) {
@@ -176,6 +177,13 @@ export const DEFAULT_SETTINGS: RhythmSettings = {
     manual: false,
     repeat: false,
     approvedStep: 0,
+    kind: 'steady',
+    loop: true,
+    spans: [
+      { bars: 4, bpm: 80 },
+      { bars: 4, bpm: 90 },
+      { bars: 4, bpm: 100 },
+    ],
   },
   tapKey: 'j',
   latencyMs: 0,

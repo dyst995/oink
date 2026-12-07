@@ -6,6 +6,7 @@ import {
   type RhythmSettings,
 } from './theory/spec.ts'
 import { signatureError, clampBpm, type Denominator, type TimeSignature } from './theory/duration.ts'
+import { sanitizeTempoMap, type TempoKind } from './theory/tempo.ts'
 import type { AccentState } from './theory/grid.ts'
 import type { GapMode } from './theory/schedule.ts'
 import { sanitizeSteps } from './theory/subdivision.ts'
@@ -101,18 +102,39 @@ export function normalizeSettings(value: unknown): RhythmSettings {
       muteChance: clampNumber(gap.muteChance, 0, 1, 0.25),
       seed: clampNumber(gap.seed, 1, 999999, 1),
     },
-    tempo: {
-      enabled: tempo.enabled === true,
-      targetBpm: clampNumber(tempo.targetBpm, 20, 300, 100),
-      increment: clampNumber(tempo.increment, -40, 40, 5) || 5,
-      barsPerStep: clampNumber(tempo.barsPerStep, 1, 64, 8),
-      manual: tempo.manual === true,
-      repeat: tempo.repeat === true,
-      approvedStep: clampNumber(tempo.approvedStep, 0, 200, 0),
-    },
+    tempo: normalizeTempo(tempo),
     tapKey: typeof record.tapKey === 'string' && record.tapKey.trim() ? record.tapKey.slice(0, 12) : 'j',
     latencyMs: clampNumber(record.latencyMs, -200, 200, 0),
     transition: normalizeTransition(record.transition),
+  }
+}
+
+function normalizeTempo(value: unknown): RhythmSettings['tempo'] {
+  const tempo = isRecord(value) ? value : {}
+  const kind: TempoKind = tempo.kind === 'bars' || tempo.kind === 'ladder' || tempo.kind === 'steady'
+    ? tempo.kind
+    : tempo.enabled === true
+      ? 'ladder'
+      : 'steady'
+  const raw = Array.isArray(tempo.spans) ? tempo.spans : DEFAULT_SETTINGS.tempo.spans
+  const spans = sanitizeTempoMap(
+    raw.flatMap((span) => {
+      if (!isRecord(span)) return []
+      return [{ bars: Number(span.bars), bpm: Number(span.bpm) }]
+    }),
+    DEFAULT_SETTINGS.bpm,
+  )
+  return {
+    enabled: kind === 'ladder',
+    targetBpm: clampNumber(tempo.targetBpm, 20, 300, 100),
+    increment: clampNumber(tempo.increment, -40, 40, 5) || 5,
+    barsPerStep: clampNumber(tempo.barsPerStep, 1, 64, 8),
+    manual: tempo.manual === true,
+    repeat: tempo.repeat === true,
+    approvedStep: clampNumber(tempo.approvedStep, 0, 200, 0),
+    kind,
+    loop: tempo.loop !== false,
+    spans,
   }
 }
 

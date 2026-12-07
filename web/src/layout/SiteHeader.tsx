@@ -10,6 +10,8 @@ const TABS = [
   { to: '/fretboard', label: 'Fretboard' },
   { to: '/metronome', label: 'Metronome' },
   { to: '/triads', label: 'Triads' },
+  { to: '/funk', label: 'Funk' },
+  { to: '/ear', label: 'Ear' },
 ] as const
 
 const THEME_LABEL: Record<ThemePreference, string> = {
@@ -62,7 +64,7 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link className="site-brand" to="/">
-          <span className="site-brand-mark">Unfret</span>
+          <span className="site-brand-mark">Fretwise</span>
         </Link>
 
         <nav className="site-nav site-nav-desktop" aria-label="Primary">
