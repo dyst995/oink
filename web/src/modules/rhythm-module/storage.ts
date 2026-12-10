@@ -145,7 +145,7 @@ function normalizeTransition(value: unknown): RhythmSettings['transition'] {
   const steps = sanitizeSteps(
     raw.flatMap((step) => {
       if (!isRecord(step)) return []
-      return [{ parts: Number(step.parts), bars: Number(step.bars) }]
+      return [{ parts: Number(step.parts), bars: Number(step.bars), ...(step.bpm == null ? {} : { bpm: Number(step.bpm) }) }]
     }),
   )
   return { mode, steps }

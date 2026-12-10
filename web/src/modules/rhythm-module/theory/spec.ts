@@ -9,7 +9,7 @@ import {
 import { defaultAccentMap, type AccentState } from './grid.ts'
 import { onsets, type RhythmPattern } from './pattern.ts'
 import { metronomeVoices, type GapPlan, type TransportSpec, type Voice } from './schedule.ts'
-import type { SequenceStep } from './subdivision.ts'
+import { sequenceAtTick, type SequenceStep } from './subdivision.ts'
 import type { TempoSettings } from './tempo.ts'
 import { bpmForBar, bpmFromMap } from './tempo.ts'
 
@@ -76,6 +76,16 @@ export function buildMetronomeSpec(
       const beat = beatTicks(signature)
       if (beat <= 0 || tick % beat !== 0) return previous
       const bar = Math.floor(tick / barTicks(signature)) - countInBars
+      if (settings.transition.mode !== 'steady') {
+        const place = sequenceAtTick(
+          signature,
+          settings.transition.steps,
+          settings.transition.mode === 'continuous',
+          tick,
+          countInBars,
+        )
+        return clampBpm(place.bpm ?? settings.bpm)
+      }
       if (settings.tempo.kind === 'bars') return bpmFromMap(settings.tempo.spans, settings.tempo.loop, bar, settings.bpm)
       if (settings.tempo.kind === 'ladder' || settings.tempo.enabled) return bpmForBar(settings.tempo, settings.bpm, Math.max(0, bar))
       return clampBpm(settings.bpm)

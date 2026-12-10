@@ -1,4 +1,4 @@
-import { barTicks, beatTicks, beatsPerBar, subdivisionName, type TimeSignature } from './duration.ts'
+import { barTicks, beatTicks, beatsPerBar, clampBpm, subdivisionName, type TimeSignature } from './duration.ts'
 import { intervalBeats, type SubdivisionInterval } from './grid.ts'
 import { mulberry32 } from './generate.ts'
 
@@ -7,6 +7,8 @@ const ALLOWED_PARTS = [1, 2, 3, 4, 5, 6, 8]
 export type SequenceStep = {
   parts: number
   bars: number
+  /** Tempo for these bars. Omitted steps use the metronome's main BPM. */
+  bpm?: number
 }
 
 export type SequencePlace = {
@@ -21,6 +23,8 @@ export type SequencePlace = {
   nextParts: number | null
   /** Bars until that change, counting the bar that is playing now. */
   barsUntilChange: number | null
+  /** Tempo for the bar that is playing, when the step specifies one. */
+  bpm?: number
 }
 
 export type SubdivisionClock = {
@@ -132,7 +136,8 @@ export function sanitizeSteps(steps: SequenceStep[], beatSize?: number): Sequenc
     const allowed = ALLOWED_PARTS.includes(rawParts) ? rawParts : 1
     const parts = beatSize && beatSize % allowed !== 0 ? 1 : allowed
     const bars = Math.min(32, Math.max(1, Math.round(Number(step?.bars)) || 1))
-    clean.push({ parts, bars })
+    const bpm = Number(step?.bpm)
+    clean.push(Number.isFinite(bpm) ? { parts, bars, bpm: clampBpm(bpm) } : { parts, bars })
   }
   return clean.length ? clean : [{ parts: 1, bars: 1 }]
 }
@@ -164,11 +169,15 @@ export function subdivisionPlural(parts: number, beatSize: number): string {
   return `${name}s`
 }
 
-export function describeSequence(signature: TimeSignature, steps: SequenceStep[], loop: boolean): string {
+export function describeSequence(signature: TimeSignature, steps: SequenceStep[], loop: boolean, fallbackBpm?: number): string {
   const beat = beatTicks(signature)
   const list = sanitizeSteps(steps, beat)
   const phrase = list
-    .map((step) => `${step.bars} ${step.bars === 1 ? 'bar' : 'bars'} of ${subdivisionPlural(step.parts, beat)}`)
+    .map((step) => {
+      const rhythm = `${step.bars} ${step.bars === 1 ? 'bar' : 'bars'} of ${subdivisionPlural(step.parts, beat)}`
+      const bpm = step.bpm ?? fallbackBpm
+      return bpm == null ? rhythm : `${rhythm} at ${bpm} BPM`
+    })
     .join(', then ')
   if (loop) return `Repeats: ${phrase}.`
   return `Plays once: ${phrase}. After that, the last note value keeps going.`
@@ -220,6 +229,7 @@ function beforeStart(list: SequenceStep[], playBar: number): SequencePlace {
     holding: false,
     nextParts: changes ? (list[1]?.parts ?? null) : null,
     barsUntilChange: changes ? first.bars - playBar : null,
+    bpm: first.bpm,
   }
 }
 
@@ -234,6 +244,7 @@ function holdLast(list: SequenceStep[]): SequencePlace {
     holding: true,
     nextParts: null,
     barsUntilChange: null,
+    bpm: last.bpm,
   }
 }
 
@@ -253,6 +264,7 @@ function inside(list: SequenceStep[], bar: number, loop: boolean): SequencePlace
         holding: false,
         nextParts: hasNext ? (next?.parts ?? null) : null,
         barsUntilChange: hasNext ? step.bars - barInStep : null,
+        bpm: step.bpm,
       }
     }
     cursor += step.bars

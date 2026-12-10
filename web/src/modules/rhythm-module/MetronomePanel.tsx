@@ -161,8 +161,51 @@ export function MetronomePanel() {
         onContinue={() => update({ tempo: { ...read().tempo, approvedStep: read().tempo.approvedStep + 1 } })}
       />
 
+      <div className="rh-chip-row" role="group" aria-label="Subdivision changes">
+        {(['steady', 'continuous', 'fixed'] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            className={settings.transition.mode === mode ? 'rh-chip is-active' : 'rh-chip'}
+            onClick={() => setTransition({ ...settings.transition, mode })}
+          >
+            {mode === 'steady' ? 'Steady' : mode === 'continuous' ? 'Continuous' : 'Fixed sequence'}
+          </button>
+        ))}
+      </div>
+      {sequencing ? (
+        <SequenceEditor
+          settings={settings}
+          activeIndex={snap.playing ? sequenceNow?.index ?? -1 : -1}
+          onChange={setTransition}
+        />
+      ) : (
+        <div className="rh-chip-row" role="group" aria-label="Subdivision">
+          {SUBDIVISION_PARTS.map((parts) => {
+            const available = slotTicks(settings.signature, parts) !== null
+            return (
+              <button
+                key={parts}
+                type="button"
+                className={settings.parts === parts ? 'rh-chip is-active' : 'rh-chip'}
+                disabled={!available}
+                onClick={() => setParts(parts)}
+              >
+                {subdivisionName(parts, beatSize)}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {sequencing ? (
+        <p className="rh-help">
+          {describeSequence(settings.signature, settings.transition.steps, settings.transition.mode === 'continuous', settings.bpm)}
+          {' '}Each step plays its own rhythm at its own BPM. Continuous repeats from the top. Fixed plays the list once, then holds the last step. Editing while it plays starts again from the first bar.
+        </p>
+      ) : null}
+
       <details className="rh-advanced">
-        <summary>Meter, subdivision, and display</summary>
+        <summary>Meter and display</summary>
       <div className="rh-split">
         <label className="rh-field">
           <span>Meter</span>
@@ -220,49 +263,6 @@ export function MetronomePanel() {
           </select>
         </label>
       </div>
-
-      <div className="rh-chip-row" role="group" aria-label="Subdivision changes">
-        {(['steady', 'continuous', 'fixed'] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            className={settings.transition.mode === mode ? 'rh-chip is-active' : 'rh-chip'}
-            onClick={() => setTransition({ ...settings.transition, mode })}
-          >
-            {mode === 'steady' ? 'Steady' : mode === 'continuous' ? 'Continuous' : 'Fixed sequence'}
-          </button>
-        ))}
-      </div>
-      {sequencing ? (
-        <SequenceEditor
-          settings={settings}
-          activeIndex={snap.playing ? sequenceNow?.index ?? -1 : -1}
-          onChange={setTransition}
-        />
-      ) : (
-        <div className="rh-chip-row" role="group" aria-label="Subdivision">
-          {SUBDIVISION_PARTS.map((parts) => {
-            const available = slotTicks(settings.signature, parts) !== null
-            return (
-              <button
-                key={parts}
-                type="button"
-                className={settings.parts === parts ? 'rh-chip is-active' : 'rh-chip'}
-                disabled={!available}
-                onClick={() => setParts(parts)}
-              >
-                {subdivisionName(parts, beatSize)}
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {sequencing ? (
-        <p className="rh-help">
-          {describeSequence(settings.signature, settings.transition.steps, settings.transition.mode === 'continuous')}
-          {' '}Continuous repeats from the top. Fixed plays the list once, then holds the last note value. Editing while it plays starts again from the first bar.
-        </p>
-      ) : null}
       <label className="rh-check">
         <input
           type="checkbox"
@@ -358,10 +358,11 @@ function sequenceCaption(
   if (!place || !playing || settings.transition.mode === 'steady') return ''
   const beat = beatTicks(settings.signature)
   const name = subdivisionName(place.parts, beat)
-  if (countIn) return `Sequence starts with ${subdivisionPlural(place.parts, beat)}.`
-  if (place.holding) return `Holding ${subdivisionPlural(place.parts, beat)}.`
+  const tempo = place.bpm ?? settings.bpm
+  if (countIn) return `Sequence starts with ${subdivisionPlural(place.parts, beat)} at ${tempo} BPM.`
+  if (place.holding) return `Holding ${subdivisionPlural(place.parts, beat)} at ${tempo} BPM.`
   const stepCount = sanitizeSteps(settings.transition.steps, beat).length
-  return `${name} · step ${place.index + 1} of ${stepCount}, bar ${place.barInStep + 1} of ${place.bars}.`
+  return `${name} at ${tempo} BPM · step ${place.index + 1} of ${stepCount}, bar ${place.barInStep + 1} of ${place.bars}.`
 }
 
 function SequenceEditor({
@@ -384,7 +385,8 @@ function SequenceEditor({
     if (steps.length >= 16) return
     const last = steps[steps.length - 1]?.parts ?? 1
     const parts = SUBDIVISION_PARTS.find((value) => value !== last && slotTicks(settings.signature, value) !== null) ?? 1
-    commit([...steps, { parts, bars: 1 }])
+    const bpm = steps[steps.length - 1]?.bpm ?? settings.bpm
+    commit([...steps, { parts, bars: 1, bpm }])
   }
 
   return (
@@ -396,7 +398,7 @@ function SequenceEditor({
             <li key={`${index}-${step.parts}`} className={index === activeIndex ? 'rh-sequence-step is-current' : 'rh-sequence-step'}>
               <span className="rh-sequence-index">{index + 1}</span>
               <label className="rh-field">
-                <span className="rh-sr">Note value for step {index + 1}</span>
+                <span>Rhythm</span>
                 <select
                   value={step.parts}
                   onChange={(event) => {
@@ -412,11 +414,12 @@ function SequenceEditor({
                 </select>
               </label>
               <label className="rh-field rh-sequence-bars">
-                <span className="rh-sr">Bars for step {index + 1}</span>
+                <span>Bars</span>
                 <input
                   type="number"
                   min={1}
                   max={32}
+                  aria-label={`Bars for step ${index + 1}`}
                   value={step.bars}
                   onChange={(event) => {
                     const bars = Math.min(32, Math.max(1, Math.round(Number(event.target.value)) || 1))
@@ -424,7 +427,20 @@ function SequenceEditor({
                   }}
                 />
               </label>
-              <span>bars</span>
+              <label className="rh-field rh-sequence-bpm">
+                <span>BPM</span>
+                <input
+                  type="number"
+                  min={20}
+                  max={300}
+                  aria-label={`BPM for step ${index + 1}`}
+                  value={step.bpm ?? settings.bpm}
+                  onChange={(event) => {
+                    const bpm = clampBpm(Number(event.target.value))
+                    commit(steps.map((item, itemIndex) => (itemIndex === index ? { ...item, bpm } : item)))
+                  }}
+                />
+              </label>
               {!fits ? <span className="rh-help">This meter plays the beat for this step.</span> : null}
               <div className="rh-sequence-actions">
                 <button type="button" className="rh-btn" disabled={index === 0} onClick={() => {
