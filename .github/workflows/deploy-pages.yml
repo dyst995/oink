@@ -44,14 +44,28 @@ jobs:
           mkdir docs
           cp -a web/dist/. docs/
           # Root copy: Pages source "master / (root)"
-          cp -a web/dist/index.html web/dist/.nojekyll web/dist/favicon.svg web/dist/icons.svg .
+          cp -a web/dist/index.html .
+          if [ -f web/dist/.nojekyll ]; then
+            cp -a web/dist/.nojekyll .
+          else
+            touch .nojekyll
+          fi
+          if [ -f web/dist/favicon.svg ]; then
+            cp -a web/dist/favicon.svg .
+          fi
+          if [ -f web/dist/icons.svg ]; then
+            cp -a web/dist/icons.svg .
+          else
+            rm -f icons.svg
+          fi
           cp -a web/dist/assets .
 
       - name: Commit published site
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs index.html .nojekyll favicon.svg icons.svg assets
+          git add docs index.html .nojekyll favicon.svg assets
+          git add -A icons.svg
           if git diff --staged --quiet; then
             echo "published site unchanged"
           else
