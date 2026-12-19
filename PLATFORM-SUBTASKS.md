@@ -4,6 +4,8 @@ Working breakdown of `PLATFORM.md`. This is a roadmap, not a single feature. The
 
 Visual restyle stays blocked until `DESIGN.md` is approved. New screens should use current tokens and existing module patterns.
 
+Redesign the existing modules with the project skills before adding new ones. The module-by-module plan is in `EXISTING-MODULES-REDESIGN.md`.
+
 ## Already in the app
 
 | Platform item | Current coverage | Gap |
@@ -15,6 +17,8 @@ Visual restyle stays blocked until `DESIGN.md` is approved. New screens should u
 | Theory | Curriculum lessons for intervals, circle of fifths, diatonic harmony, modes | Interactive Harmony Explorer |
 
 Shared pieces already exist: `web/src/theory/pitch.ts`, `Fretboard.tsx`, the rhythm engine, ear tones, and per-module `unfret-*` stores. Dashboard still reads those stores directly.
+
+These screens also need a skill-based redesign: first-viewport task layout, hearing, and copy that changes what the player should do. See `EXISTING-MODULES-REDESIGN.md`.
 
 ---
 
@@ -127,4 +131,4 @@ Build these after Phase 1. Each one should teach one skill.
 
 ## Suggested first implementation slice
 
-If the next coding pass starts immediately, do **Phase 0 items 1–5**, then **Scale Explorer items 6–10**. That completes fretboard theory without adding a new disconnected module.
+If the next coding pass starts immediately, redesign the existing modules in `EXISTING-MODULES-REDESIGN.md`, then do **Phase 0 items 1–5** and **Scale Explorer items 6–10**. That completes fretboard theory without adding a new disconnected module. Visual unification still waits for `DESIGN.md` approval.
