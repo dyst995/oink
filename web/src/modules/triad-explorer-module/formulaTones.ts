@@ -1,4 +1,4 @@
-import { intervalName, intervalShort, type FormulaTone } from '../fretboard-module/theory.ts'
+import { intervalNameFromDegree, intervalShortFromDegree, type FormulaTone } from '../fretboard-module/theory.ts'
 import type { TriadTone } from './theory.ts'
 
 export function formulaTonesFromTriad(tones: readonly TriadTone[]): FormulaTone[] {
@@ -9,7 +9,7 @@ export function formulaTonesFromTriad(tones: readonly TriadTone[]): FormulaTone[
     name: tone.name,
     isRoot: tone.role === 'root',
     role: tone.role,
-    intervalName: intervalName(tone.semitones),
-    intervalShort: intervalShort(tone.semitones),
+    intervalName: intervalNameFromDegree(tone.degreeLabel, tone.semitones),
+    intervalShort: intervalShortFromDegree(tone.degreeLabel, tone.semitones),
   }))
 }

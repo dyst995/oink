@@ -41,7 +41,7 @@ export const CHORD_QUALITIES: readonly ChordQuality[] = [
   { id: 'major9', label: 'Major 9', formula: '1 3 5 7 9', family: 'extension' },
   { id: 'dominant9', label: 'Dominant 9', formula: '1 3 5 b7 9', family: 'extension' },
   { id: 'minor9', label: 'Minor 9', formula: '1 b3 5 b7 9', family: 'extension' },
-  { id: 'dominant11', label: 'Dominant 11', formula: '1 3 5 b7 9 11', family: 'extension' },
+  { id: 'dominant11', label: 'Dominant 11', formula: '1 5 b7 9 11', family: 'extension' },
   { id: 'minor11', label: 'Minor 11', formula: '1 b3 5 b7 9 11', family: 'extension' },
   { id: 'dominant13', label: 'Dominant 13', formula: '1 3 5 b7 9 13', family: 'extension' },
   { id: 'major13', label: 'Major 13', formula: '1 3 5 7 9 13', family: 'extension' },
@@ -95,7 +95,7 @@ export function diatonicChords(keyName: string, sevenths = false): DiatonicChord
     const quality = qualityById(sevenths ? MAJOR_SEVENTH[index] : MAJOR_QUALITIES[index])
     return {
       degree: index + 1,
-      roman: sevenths ? `${MAJOR_ROMAN[index]}${index === 4 ? '7' : index === 0 || index === 3 ? 'maj7' : '7'}` : MAJOR_ROMAN[index],
+      roman: sevenths ? seventhRoman(index) : MAJOR_ROMAN[index],
       root: tone.name,
       quality,
       tones: chordTones(tone.name, quality),
@@ -103,8 +103,65 @@ export function diatonicChords(keyName: string, sevenths = false): DiatonicChord
   })
 }
 
+const SCALE_ROMAN_MAJOR = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const
+
+function seventhRoman(index: number): string {
+  if (index === 0) return 'Imaj7'
+  if (index === 1) return 'ii7'
+  if (index === 2) return 'iii7'
+  if (index === 3) return 'IVmaj7'
+  if (index === 4) return 'V7'
+  if (index === 5) return 'vi7'
+  return 'viiø7'
+}
+
+function triadQuality(root: FormulaTone, third: FormulaTone, fifth: FormulaTone): ChordQualityId | null {
+  const thirdSize = (third.pitchClass - root.pitchClass + 12) % 12
+  const fifthSize = (fifth.pitchClass - root.pitchClass + 12) % 12
+  if (thirdSize === 4 && fifthSize === 7) return 'major'
+  if (thirdSize === 3 && fifthSize === 7) return 'minor'
+  if (thirdSize === 3 && fifthSize === 6) return 'diminished'
+  if (thirdSize === 4 && fifthSize === 8) return 'augmented'
+  return null
+}
+
+function romanForScaleChord(keyName: string, rootName: string, qualityId: ChordQualityId, degreeIndex: number): string {
+  const key = parseKey(keyName)
+  const root = parseKey(rootName)
+  const majorInterval = [0, 2, 4, 5, 7, 9, 11][degreeIndex] ?? 0
+  const actual = (root.pitchClass - key.pitchClass + 12) % 12
+  const lowered = actual === (majorInterval + 11) % 12
+  const raised = actual === (majorInterval + 1) % 12
+  const base = SCALE_ROMAN_MAJOR[degreeIndex] ?? 'I'
+  const numeral = qualityId === 'minor' || qualityId === 'diminished' ? base.toLowerCase() : base
+  const mark = qualityId === 'diminished' ? '°' : qualityId === 'augmented' ? '+' : ''
+  const accidental = lowered ? '♭' : raised ? '♯' : ''
+  return `${accidental}${numeral}${mark}`
+}
+
+function chordsFromScale(scaleTones: readonly FormulaTone[], keyName: string): DiatonicChord[] {
+  if (scaleTones.length !== 7) return []
+  return scaleTones.flatMap((tone, index) => {
+    const third = scaleTones[(index + 2) % 7]
+    const fifth = scaleTones[(index + 4) % 7]
+    if (!third || !fifth) return []
+    const qualityId = triadQuality(tone, third, fifth)
+    if (!qualityId) return []
+    const quality = qualityById(qualityId)
+    return [{
+      degree: index + 1,
+      roman: romanForScaleChord(keyName, tone.name, qualityId, index),
+      root: tone.name,
+      quality,
+      tones: chordTones(tone.name, quality),
+    }]
+  })
+}
+
 export function compatibleChords(scaleTones: readonly FormulaTone[], keyName: string): DiatonicChord[] {
-  const scaleSet = new Set(scaleTones.map((tone) => tone.pitchClass))
+  const unique = scaleTones.filter((tone) => tone.semitones !== 12)
+  if (unique.length === 7) return chordsFromScale(unique, keyName)
+  const scaleSet = new Set(unique.map((tone) => tone.pitchClass))
   return diatonicChords(keyName).filter((chord) => chord.tones.every((tone) => scaleSet.has(tone.pitchClass)))
 }
 
@@ -182,9 +239,27 @@ export function pivotChord(fromKey: string, toKey: string, roman: string): { fro
   return { from: roman, to: target, chord: `${source.root} ${source.quality.label}` }
 }
 
+function usesSeventhNumerals(qualityId: ChordQualityId): boolean {
+  return qualityById(qualityId).family !== 'triad'
+}
+
+function qualityFitsRoman(expected: ChordQualityId, actual: ChordQualityId): boolean {
+  if (expected === actual) return true
+  if (expected === 'major7' && (actual === 'major9' || actual === 'major13')) return true
+  if (expected === 'minor7' && (actual === 'minor9' || actual === 'minor11')) return true
+  if (expected === 'dominant7' && (actual === 'dominant9' || actual === 'dominant11' || actual === 'dominant13')) return true
+  return false
+}
+
 export function romanForChord(keyName: string, chordRoot: string, qualityId: ChordQualityId): string | null {
-  const match = diatonicChords(keyName, qualityId.endsWith('7') || qualityId.includes('9') || qualityId.includes('1')).find(
-    (chord) => parseKey(chord.root).pitchClass === parseKey(chordRoot).pitchClass,
+  let rootPc: number
+  try {
+    rootPc = parseKey(chordRoot).pitchClass
+  } catch {
+    return null
+  }
+  const match = diatonicChords(keyName, usesSeventhNumerals(qualityId)).find(
+    (chord) => parseKey(chord.root).pitchClass === rootPc && qualityFitsRoman(chord.quality.id, qualityId),
   )
   return match?.roman ?? null
 }

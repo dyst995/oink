@@ -7,7 +7,9 @@
 
 **Pulse** (beat) is the steady tap under the music. **Tempo** is how fast that pulse moves (often marked in BPM).
 
-**Meter** groups beats into bars (measures). A **time signature** like `4/4` means four quarter-note beats per bar; `3/4` means three. The top number is how many beats; the bottom number names which duration gets one beat (`4` = quarter note).
+**Meter** groups beats into bars (measures). A **time signature** like `4/4` means four quarter-note beats per bar; `3/4` means three. In these **simple meters**, the top number is how many beats, and the bottom number names which duration gets one beat (`4` = quarter note).
+
+**Compound meters** group the beat in threes. In `6/8`, six eighth notes fill the bar, but the pulse is two dotted-quarter beats, each dividing into three eighths. Counting `1-la-li 2-la-li` keeps that two-beat feel. The same compound grouping appears in `9/8` (three beats) and `12/8` (four beats).
 
 Common written durations (relative lengths):
 

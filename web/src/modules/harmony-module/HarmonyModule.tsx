@@ -6,6 +6,10 @@ import { Field } from '../../ui/Field.tsx'
 import { Panel } from '../../ui/Panel.tsx'
 import '../shared/platform.css'
 
+function romanStem(roman: string): string {
+  return roman.replace(/maj7|ø7|7/g, '').replace('ø', '°')
+}
+
 export function HarmonyModule() {
   const [keyName, setKeyName] = useState('C')
   const [sevenths, setSevenths] = useState(false)
@@ -18,7 +22,7 @@ export function HarmonyModule() {
 
   function playProgression() {
     const voiced = progression.flatMap((roman) => {
-      const chord = chords.find((item) => item.roman.replace(/maj7|7/g, '') === roman.replace(/maj7|7/g, '') || item.roman === roman)
+      const chord = chords.find((item) => romanStem(item.roman) === romanStem(roman) || item.roman === roman)
       if (!chord) return []
       return [midiChordFromPitchClasses(chord.tones.map((tone) => tone.pitchClass), 48)]
     })

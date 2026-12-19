@@ -184,19 +184,30 @@ export function makeProgressionQuestion(random: () => number = Math.random, root
   }
 }
 
+const MAJOR_DEGREE_SEMITONES = [0, 2, 4, 5, 7, 9, 11, 12] as const
+
 export function makeDictationQuestion(random: () => number = Math.random, rootMidi = 60, length = 4): HarmonyQuestion {
-  const midi = Array.from({ length }, () => rootMidi + Math.floor(random() * 8))
-  const answer = midi.map((note) => String(note - rootMidi)).join('-')
+  const degrees = Array.from({ length }, () => 1 + Math.floor(random() * 8))
+  const midi = degrees.map((degree) => rootMidi + (MAJOR_DEGREE_SEMITONES[degree - 1] ?? 0))
+  const answer = degrees.join('-')
   const choices = [answer]
-  while (choices.length < 4) {
-    const candidate = Array.from({ length }, () => String(Math.floor(random() * 8))).join('-')
+  let guard = 0
+  while (choices.length < 4 && guard < 64) {
+    guard += 1
+    const candidate = Array.from({ length }, () => String(1 + Math.floor(random() * 8))).join('-')
     if (!choices.includes(candidate)) choices.push(candidate)
+  }
+  let offset = 1
+  while (choices.length < 4) {
+    const candidate = Array.from({ length }, (_, index) => String(((offset + index) % 8) + 1)).join('-')
+    if (!choices.includes(candidate)) choices.push(candidate)
+    offset += 1
   }
   return {
     answer,
     midi,
     together: false,
-    choices: choices.map((id) => ({ id, label: id.split('-').map((step) => Number(step) + 1).join(' ') })),
+    choices: choices.map((id) => ({ id, label: id.split('-').join(' ') })),
     prompt: 'Which scale degrees did you hear?',
   }
 }

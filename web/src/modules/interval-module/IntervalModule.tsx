@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { KEY_OPTIONS } from '../../theory/formula.ts'
-import { INTERVAL_CHOICES, crossStringPairs, intervalHits, intervalTones, sameStringPairs } from '../../theory/intervals.ts'
+import { INTERVAL_CHOICES, crossStringPairs, intervalHits, intervalSemitones, intervalTones, sameStringPairs } from '../../theory/intervals.ts'
 import { Field } from '../../ui/Field.tsx'
 import { HearButton } from '../../ui/HearButton.tsx'
 import { Panel } from '../../ui/Panel.tsx'
@@ -16,8 +16,9 @@ export function IntervalModule() {
   const choice = INTERVAL_CHOICES.find((item) => item.id === intervalId) ?? INTERVAL_CHOICES[3]
   const tones = useMemo(() => intervalTones(root, choice.formula), [root, choice.formula])
   const hits = useMemo(() => intervalHits(tones), [tones])
-  const same = sameStringPairs(hits)
-  const cross = crossStringPairs(hits)
+  const size = intervalSemitones(tones)
+  const same = sameStringPairs(hits, size)
+  const cross = crossStringPairs(hits, size)
 
   return (
     <section className="platform-page" aria-label="Interval explorer">

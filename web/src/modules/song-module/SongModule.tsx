@@ -46,7 +46,8 @@ export function SongModule() {
             <li key={`${item.token}-${index}`}>
               <strong>{item.token}</strong>
               <span>{item.roman}</span>
-              <span>{item.chord ? item.chord.tones.map((tone) => tone.name).join(' ') : 'Not diatonic in this key'}</span>
+              <span>{item.chord ? item.chord.tones.map((tone) => tone.name).join(' ') : 'Could not read this chord'}</span>
+              {item.chord && item.roman === '—' ? <span>Not diatonic in this key</span> : null}
             </li>
           ))}
         </ul>

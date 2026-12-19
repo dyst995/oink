@@ -164,7 +164,10 @@ export function Fretboard({
   regions = [],
   bassKey = null,
 }: FretboardProps) {
-  const toneByPitchClass = new Map(tones.map((tone) => [tone.pitchClass, tone]))
+  const toneByPitchClass = new Map<number, FormulaTone>()
+  for (const tone of tones) {
+    if (!toneByPitchClass.has(tone.pitchClass)) toneByPitchClass.set(tone.pitchClass, tone)
+  }
   const start = Math.max(0, Math.min(fretStart, fretEnd))
   const end = Math.max(start, fretEnd)
   const hasOpen = start === 0

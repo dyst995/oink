@@ -10,7 +10,12 @@ import { useLaunchConfig } from '../../practice/useLaunchConfig.ts'
 import type { SelectedNote } from '../fretboard-module/NoteInspector.tsx'
 import { NeckBoard } from '../shared/NeckBoard.tsx'
 import '../shared/platform.css'
-import { VOICING_STRING_SETS, buildVoicings, commonToneNames, nearestVoicing, type VoicingKind } from './theory.ts'
+import { VOICING_STRING_SETS, buildVoicings, commonToneNames, nearestVoicing, voicingInversionLabel, type GuitarVoicing, type VoicingKind } from './theory.ts'
+
+function inversionLabel(voicing: GuitarVoicing): string {
+  const bass = [...voicing.notes].sort((a, b) => a.midi - b.midi)[0]
+  return voicingInversionLabel(bass?.degreeLabel ?? '')
+}
 
 const KINDS: { id: VoicingKind; label: string }[] = [
   { id: 'close', label: 'Close' },
@@ -78,7 +83,7 @@ export function VoicingModule() {
       {current ? (
         <>
           <p>
-            {current.symbol} · inversion {current.inversion + 1} · {current.notes.map((note) => `${note.name} ${note.degreeLabel}`).join(', ')}
+            {current.symbol} · {inversionLabel(current)} · {current.notes.map((note) => `${note.name} ${note.degreeLabel}`).join(', ')}
           </p>
           <NeckBoard
             tones={current.tones}

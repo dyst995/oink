@@ -175,7 +175,7 @@ export function FretboardControls({
               onChange={(event) => onFocusIntervalChange(Number(event.target.value))}
             >
               {tones.map((tone) => (
-                <option key={tone.semitones} value={tone.semitones}>
+                <option key={`${tone.degreeLabel}-${tone.semitones}`} value={tone.semitones}>
                   {tone.intervalShort} · {tone.intervalName} ({tone.name})
                 </option>
               ))}

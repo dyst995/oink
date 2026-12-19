@@ -247,12 +247,87 @@ export const INLAY_FRETS = {
   double: 12,
 } as const
 
+const DEGREE_INTERVAL_NUMBER: Record<number, number> = {
+  1: 1,
+  2: 2,
+  3: 3,
+  4: 4,
+  5: 5,
+  6: 6,
+  7: 7,
+  8: 8,
+  9: 9,
+  10: 10,
+  11: 11,
+  12: 12,
+  13: 13,
+}
+
+const PERFECT_DEGREES = new Set([1, 4, 5, 8, 11, 12])
+
 export function intervalName(semitones: number): string {
+  if (semitones === 12) return 'Perfect octave'
   return INTERVAL_NAMES[mod12(semitones)]
 }
 
 export function intervalShort(semitones: number): string {
+  if (semitones === 12) return 'P8'
   return INTERVAL_SHORT[mod12(semitones)]
+}
+
+function parseDegreeLabel(degreeLabel: string): { degree: number; alter: number } | null {
+  const normalized = degreeLabel.replace(/♯/g, '#').replace(/♭/g, 'b').replace(/𝄫/g, 'bb')
+  const match = normalized.match(/^(bb|##|b|#)?(1[0-3]|[1-9])$/)
+  if (!match) return null
+  const accidental = match[1] ?? ''
+  const alter = accidental === 'bb' ? -2 : accidental === 'b' ? -1 : accidental === '#' ? 1 : accidental === '##' ? 2 : 0
+  return { degree: Number(match[2]), alter }
+}
+
+function qualityName(degree: number, alter: number): { name: string; short: string } {
+  const number = DEGREE_INTERVAL_NUMBER[degree] ?? degree
+  const perfect = PERFECT_DEGREES.has(degree)
+  if (perfect) {
+    if (alter === 0) return { name: `Perfect ${ordinal(number)}`, short: `P${number}` }
+    if (alter === 1) return { name: `Augmented ${ordinal(number)}`, short: `A${number}` }
+    if (alter === 2) return { name: `Doubly augmented ${ordinal(number)}`, short: `AA${number}` }
+    if (alter === -1) return { name: `Diminished ${ordinal(number)}`, short: `d${number}` }
+    return { name: `Doubly diminished ${ordinal(number)}`, short: `dd${number}` }
+  }
+  if (alter === 0) return { name: `Major ${ordinal(number)}`, short: `M${number}` }
+  if (alter === -1) return { name: `Minor ${ordinal(number)}`, short: `m${number}` }
+  if (alter === -2) return { name: `Diminished ${ordinal(number)}`, short: `d${number}` }
+  if (alter === 1) return { name: `Augmented ${ordinal(number)}`, short: `A${number}` }
+  return { name: `Doubly augmented ${ordinal(number)}`, short: `AA${number}` }
+}
+
+function ordinal(value: number): string {
+  if (value === 1) return 'unison'
+  if (value === 2) return 'second'
+  if (value === 3) return 'third'
+  if (value === 4) return 'fourth'
+  if (value === 5) return 'fifth'
+  if (value === 6) return 'sixth'
+  if (value === 7) return 'seventh'
+  if (value === 8) return 'octave'
+  if (value === 9) return 'ninth'
+  if (value === 10) return 'tenth'
+  if (value === 11) return 'eleventh'
+  if (value === 12) return 'twelfth'
+  if (value === 13) return 'thirteenth'
+  return `${value}`
+}
+
+export function intervalNameFromDegree(degreeLabel: string, semitones: number): string {
+  const parsed = parseDegreeLabel(degreeLabel)
+  if (!parsed) return intervalName(semitones)
+  return qualityName(parsed.degree, parsed.alter).name
+}
+
+export function intervalShortFromDegree(degreeLabel: string, semitones: number): string {
+  const parsed = parseDegreeLabel(degreeLabel)
+  if (!parsed) return intervalShort(semitones)
+  return qualityName(parsed.degree, parsed.alter).short
 }
 
 export function toneRole(degreeLabel: string, isRoot: boolean): ToneRole {
@@ -301,8 +376,8 @@ function enrichTone(tone: Omit<FormulaTone, 'role' | 'intervalName' | 'intervalS
   return {
     ...tone,
     role: toneRole(tone.degreeLabel, tone.isRoot),
-    intervalName: intervalName(tone.semitones),
-    intervalShort: intervalShort(tone.semitones),
+    intervalName: intervalNameFromDegree(tone.degreeLabel, tone.semitones),
+    intervalShort: intervalShortFromDegree(tone.degreeLabel, tone.semitones),
   }
 }
 
@@ -312,13 +387,14 @@ function toneFromDegree(
   alter: number,
   degreeLabel: string,
 ): FormulaTone {
-  const semitones = MAJOR_SEMITONES[degree] + alter
+  const raw = MAJOR_SEMITONES[degree] + alter
+  const octave = degree === 8 && alter === 0
   return enrichTone({
     degreeLabel,
-    semitones: mod12(semitones),
-    pitchClass: mod12(root.pitchClass + semitones),
-    name: spell(root, degree, semitones),
-    isRoot: alter === 0 && (degree === 1 || degree === 8),
+    semitones: octave ? 12 : mod12(raw),
+    pitchClass: mod12(root.pitchClass + raw),
+    name: spell(root, degree, raw),
+    isRoot: alter === 0 && degree === 1,
   })
 }
 
@@ -390,11 +466,12 @@ function parseOffsets(offsets: number[], root: ParsedKey): FormulaTone[] {
 }
 
 function dedupe(tones: FormulaTone[]): FormulaTone[] {
-  const seen = new Set<number>()
+  const seen = new Set<string>()
   const unique: FormulaTone[] = []
   for (const tone of tones) {
-    if (seen.has(tone.pitchClass)) continue
-    seen.add(tone.pitchClass)
+    const key = tone.semitones === 12 ? `octave-${tone.pitchClass}` : `pc-${tone.pitchClass}`
+    if (seen.has(key)) continue
+    seen.add(key)
     unique.push(tone)
   }
   if (unique.length === 0) {
@@ -476,20 +553,32 @@ export function stepsBetweenTones(tones: readonly FormulaTone[]): number[] {
 }
 
 export function describePatternQuality(tones: readonly FormulaTone[]): string | null {
-  const set = new Set(tones.map((tone) => tone.semitones))
+  const set = new Set(tones.map((tone) => mod12(tone.semitones)))
   const has = (...values: number[]) => values.every((value) => set.has(value))
+  const size = tones.filter((tone) => tone.semitones !== 12).length
 
-  if (has(0, 4, 7, 11)) return 'Major seventh chord'
-  if (has(0, 4, 7, 10)) return 'Dominant seventh chord'
-  if (has(0, 3, 7, 10)) return 'Minor seventh chord'
-  if (has(0, 3, 6, 10)) return 'Half-diminished seventh chord'
-  if (has(0, 3, 6, 9)) return 'Diminished seventh chord'
-  if (has(0, 4, 7) && tones.length === 3) return 'Major triad'
-  if (has(0, 3, 7) && tones.length === 3) return 'Minor triad'
-  if (has(0, 3, 6) && tones.length === 3) return 'Diminished triad'
-  if (has(0, 4, 8) && tones.length === 3) return 'Augmented triad'
-  if (has(0, 2, 4, 5, 7, 9, 11) && tones.length === 7) return 'Major scale'
-  if (has(0, 2, 3, 5, 7, 8, 10) && tones.length === 7) return 'Natural minor scale'
+  if (size === 4 && has(0, 4, 7, 11)) return 'Major seventh chord'
+  if (size === 4 && has(0, 4, 7, 10)) return 'Dominant seventh chord'
+  if (size === 4 && has(0, 3, 7, 10)) return 'Minor seventh chord'
+  if (size === 4 && has(0, 3, 6, 10)) return 'Half-diminished seventh chord'
+  if (size === 4 && has(0, 3, 6, 9)) return 'Diminished seventh chord'
+  if (size === 4 && has(0, 3, 7, 11)) return 'Minor-major seventh chord'
+  if (size === 3 && has(0, 4, 7)) return 'Major triad'
+  if (size === 3 && has(0, 3, 7)) return 'Minor triad'
+  if (size === 3 && has(0, 3, 6)) return 'Diminished triad'
+  if (size === 3 && has(0, 4, 8)) return 'Augmented triad'
+  if (size === 7 && has(0, 2, 4, 5, 7, 9, 11)) return 'Major scale'
+  if (size === 7 && has(0, 2, 3, 5, 7, 8, 10)) return 'Natural minor scale'
+  if (size === 7 && has(0, 2, 3, 5, 7, 8, 11)) return 'Harmonic minor scale'
+  if (size === 7 && has(0, 2, 3, 5, 7, 9, 11)) return 'Melodic minor scale'
+  if (size === 7 && has(0, 2, 3, 5, 7, 9, 10)) return 'Dorian mode'
+  if (size === 7 && has(0, 1, 3, 5, 7, 8, 10)) return 'Phrygian mode'
+  if (size === 7 && has(0, 2, 4, 6, 7, 9, 11)) return 'Lydian mode'
+  if (size === 7 && has(0, 2, 4, 5, 7, 9, 10)) return 'Mixolydian mode'
+  if (size === 7 && has(0, 1, 3, 5, 6, 8, 10)) return 'Locrian mode'
+  if (size === 5 && has(0, 2, 4, 7, 9)) return 'Major pentatonic scale'
+  if (size === 5 && has(0, 3, 5, 7, 10)) return 'Minor pentatonic scale'
+  if (size === 6 && has(0, 3, 5, 6, 7, 10)) return 'Blues scale'
   return null
 }
 

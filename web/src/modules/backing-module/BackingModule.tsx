@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { midiChordFromPitchClasses, playMidiNotes, stopPlayback } from '../../audio/play.ts'
-import { diatonicChords } from '../../theory/harmony.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
 import { CompactMetronome } from '../rhythm-module/index.ts'
-import { BACKING_FORMS, backingDegree, type BackingFormId } from './theory.ts'
+import { BACKING_FORMS, backingChord, type BackingFormId } from './theory.ts'
 import '../shared/platform.css'
 
 export function BackingModule() {
@@ -14,8 +13,7 @@ export function BackingModule() {
   const [playing, setPlaying] = useState(false)
   const [bar, setBar] = useState(0)
   const form = BACKING_FORMS.find((item) => item.id === formId) ?? BACKING_FORMS[0]
-  const chords = diatonicChords(keyName, true)
-  const current = chords[backingDegree(formId, bar) - 1] ?? chords[0]
+  const current = backingChord(keyName, formId, bar)
 
   useEffect(() => {
     if (!playing) return
@@ -65,7 +63,7 @@ export function BackingModule() {
           {playing ? 'Stop' : 'Play backing'}
         </Button>
       </div>
-      <p>Bar {(bar % form.degrees.length) + 1}: {current.roman} {current.root} {current.quality.label}</p>
+      <p>Bar {(bar % form.degrees.length) + 1}: {current.roman} {current.label}</p>
       <CompactMetronome bpm={bpm} />
     </section>
   )

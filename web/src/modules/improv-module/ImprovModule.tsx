@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { midiChordFromPitchClasses, playMidiNotes, stopPlayback } from '../../audio/play.ts'
 import { parseFormula } from '../../theory/formula.ts'
-import { chordTones, diatonicChords, qualityById } from '../../theory/harmony.ts'
+import { chordTones, qualityById } from '../../theory/harmony.ts'
 import { parseKey } from '../../theory/pitch.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
 import { Tabs } from '../../ui/Tabs.tsx'
 import type { SelectedNote } from '../fretboard-module/NoteInspector.tsx'
 import { NeckBoard } from '../shared/NeckBoard.tsx'
-import { IMPROV_PROGRESSIONS, improvScaleFormula } from './theory.ts'
+import { IMPROV_PROGRESSIONS, improvChord, improvScaleFormula, improvScaleRoot } from './theory.ts'
 import '../shared/platform.css'
 
 export function ImprovModule() {
@@ -19,10 +19,10 @@ export function ImprovModule() {
   const [playing, setPlaying] = useState(false)
   const [selected, setSelected] = useState<SelectedNote | null>(null)
   const progression = IMPROV_PROGRESSIONS.find((item) => item.id === progressionId) ?? IMPROV_PROGRESSIONS[0]
-  const chords = diatonicChords(keyName, true)
-  const current = chords[(progression.degrees[chordIndex] ?? 1) - 1] ?? chords[0]
+  const current = improvChord(keyName, progression.id, chordIndex)
   const scaleFormula = improvScaleFormula(scaleId)
-  const tones = useMemo(() => parseFormula(scaleFormula, parseKey(keyName)).tones, [scaleFormula, keyName])
+  const scaleRoot = improvScaleRoot(scaleId, keyName, current)
+  const tones = useMemo(() => parseFormula(scaleFormula, parseKey(scaleRoot)).tones, [scaleFormula, scaleRoot])
   const chordSet = useMemo(() => new Set(current.tones.map((tone) => tone.pitchClass)), [current])
 
   useEffect(() => {

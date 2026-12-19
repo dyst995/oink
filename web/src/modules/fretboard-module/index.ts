@@ -10,6 +10,7 @@ export {
   formulaKindHint,
   formulaKindLabel,
   intervalName,
+  intervalNameFromDegree,
   intervalShort,
   isChordToneDegree,
   normalizeFormula,

@@ -36,14 +36,55 @@ export const VOICING_STRING_SETS = [
 
 function requiredDegrees(qualityId: ChordQualityId, kind: VoicingKind): string[] {
   const quality = qualityById(qualityId)
+  const hasThird = /(^|\s)(b3|3)(\s|$)/.test(quality.formula)
   const third = quality.formula.includes('b3') ? '♭3' : '3'
   const seventh = quality.formula.includes('bb7') ? '𝄫7' : quality.formula.includes('b7') ? '♭7' : quality.formula.includes(' 7') || quality.formula.endsWith('7') ? '7' : null
   if (kind === 'shell') {
-    return seventh ? ['1', third, seventh] : ['1', third]
+    return seventh ? (hasThird ? ['1', third, seventh] : ['1', seventh]) : hasThird ? ['1', third] : ['1']
   }
   if (quality.family === 'triad') return ['1', third, quality.formula.includes('b5') ? '♭5' : quality.formula.includes('#5') ? '♯5' : '5']
   const extension = quality.formula.includes('13') ? '13' : quality.formula.includes('11') ? '11' : quality.formula.includes('9') ? '9' : null
-  return extension && seventh ? [third, seventh, extension] : seventh ? ['1', third, seventh] : ['1', third]
+  if (extension && seventh) return hasThird ? [third, seventh, extension] : ['1', seventh, extension]
+  return seventh ? (hasThird ? ['1', third, seventh] : ['1', seventh]) : hasThird ? ['1', third] : ['1']
+}
+
+function midiSpan(notes: readonly VoicingNote[]): number {
+  const ordered = [...notes].sort((a, b) => a.midi - b.midi)
+  return (ordered[ordered.length - 1]?.midi ?? 0) - (ordered[0]?.midi ?? 0)
+}
+
+function raisedBassVoicing(notes: readonly VoicingNote[]): number[] {
+  const ordered = [...notes].sort((a, b) => a.midi - b.midi)
+  const raised = (ordered[0]?.midi ?? 0) + 12
+  return [...ordered.slice(1).map((note) => note.midi), raised].sort((a, b) => a - b)
+}
+
+export function inversionFromBassDegree(degreeLabel: string): number {
+  if (degreeLabel === '1') return 0
+  if (degreeLabel === '3' || degreeLabel === '♭3') return 1
+  if (degreeLabel === '5' || degreeLabel === '♭5' || degreeLabel === '♯5') return 2
+  if (degreeLabel === '7' || degreeLabel === '♭7' || degreeLabel === '𝄫7') return 3
+  return -1
+}
+
+export function voicingInversionLabel(degreeLabel: string): string {
+  if (degreeLabel === '9' || degreeLabel === '11' || degreeLabel === '13' || degreeLabel === '♯11') {
+    return `bass on the ${degreeLabel}`
+  }
+  const inversion = inversionFromBassDegree(degreeLabel)
+  if (inversion === 0) return 'root position'
+  if (inversion === 1) return '1st inversion'
+  if (inversion === 2) return '2nd inversion'
+  if (inversion === 3) return '3rd inversion'
+  return `bass ${degreeLabel}`
+}
+
+function isDropVoicing(notes: readonly VoicingNote[], kind: 'drop2' | 'drop3'): boolean {
+  if (notes.length !== 4 || midiSpan(notes) <= 12) return false
+  const close = raisedBassVoicing(notes)
+  if ((close[3] ?? 0) - (close[0] ?? 0) > 12) return false
+  const raised = ( [...notes].sort((a, b) => a.midi - b.midi)[0]?.midi ?? 0) + 12
+  return kind === 'drop2' ? close[2] === raised : close[1] === raised
 }
 
 function candidates(stringNumber: number, pitchClasses: ReadonlySet<number>, fretMin: number, fretMax: number): number[] {
@@ -106,17 +147,14 @@ export function buildVoicings(
     if (![...needed].every((degree) => degrees.has(degree) || (degree === '3' && degrees.has('♭3')) || (degree === '♭3' && degrees.has('3')))) {
       continue
     }
-    if ((kind === 'drop2' || kind === 'drop3') && notes.length === 4) {
-      const ordered = [...notes].sort((a, b) => a.midi - b.midi)
-      const closeSpan = (ordered[3]?.midi ?? 0) - (ordered[0]?.midi ?? 0)
-      if (closeSpan <= 12) continue
-    }
+    if (kind === 'close' && midiSpan(notes) > 12) continue
+    if ((kind === 'drop2' || kind === 'drop3') && !isDropVoicing(notes, kind)) continue
     const bass = [...notes].sort((a, b) => a.midi - b.midi)[0]
-    const inversion = tones.findIndex((tone) => tone.pitchClass === bass?.pitchClass)
+    const inversion = inversionFromBassDegree(bass?.degreeLabel ?? '')
     found.push({
       id: `${kind}-${stringSetId}-${frets.join('-')}`,
       kind,
-      inversion: Math.max(0, inversion),
+      inversion,
       stringSet: stringSetId,
       notes,
       bassKey: bass ? `${bass.stringId}:${bass.fret}` : '',
