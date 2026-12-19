@@ -46,7 +46,7 @@ function BeatDemo({ settings }: { settings: EarSettings }) {
       const { width, height } = node
       context.clearRect(0, 0, width, height)
       context.beginPath()
-      context.strokeStyle = getComputedStyle(node).color || '#0f766e'
+      context.strokeStyle = getComputedStyle(node).color || '#8f3f12'
       for (let x = 0; x < width; x += 1) {
         const time = (frame / 60) + x / width * 0.05
         const sample = Math.sin(2 * Math.PI * low * time) + Math.sin(2 * Math.PI * high * time)

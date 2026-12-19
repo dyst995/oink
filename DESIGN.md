@@ -4,22 +4,22 @@
 > Use values by role or token name. Add a missing role here and in the code tokens together.
 > Do not introduce undocumented interface values.
 
-Updated: 2026-12-19
+Updated: 2026-12-20
 
 ## Direction
 
-- **Concept:** A practice bench: the instrument, the pulse, and the written music stay in front of the player, and the controls sit beside them like hardware on a desk.
-- **Qualities:** Instrument-first, quiet surfaces, precise labels.
-- **Avoid:** Dashboard card grids, tracked uppercase section labels, pill controls used as decoration.
-- **Motion:** Short state feedback only. A selected control changes fill. Playback state changes immediately. No ambient motion.
-- **Signature details:** The fretboard wood and the beat display are the only expressive surfaces. Everything else stays flat and quiet.
+- **Concept:** A guitar workshop bench: warm paper, walnut, and brass hardware. The neck, pulse, and written music stay in front; controls feel like switches a player can hit without looking.
+- **Qualities:** Instrument-first, warm surfaces, large practical controls, precise labels.
+- **Avoid:** Gray SaaS card grids, tracked uppercase section labels, tiny chip buttons, teal product chrome.
+- **Motion:** Short state feedback only. A pressed control drops 1px. Playback state changes immediately. No ambient motion.
+- **Signature details:** The fretboard wood and the beat display are the expressive surfaces. Brass action color marks the next useful move.
 - **Pool effects:** none.
 
 ## Code tokens
 
 | Platform | File | Naming |
 | --- | --- | --- |
-| Web | `web/src/index.css` | `--bg`, `--text`, `--accent`, `--radius-md`, `--space-2`, `--motion-fast` |
+| Web | `web/src/index.css` | `--bg`, `--text`, `--accent`, `--radius-md`, `--space-2`, `--motion-fast`, `--control-h` |
 | Shared controls | `web/src/ui/controls.css` | `.ui-btn`, `.ui-tab`, `.ui-field`, `.ui-panel` |
 | Web shell | `web/src/layout/shell.css` | `--header-h`, `--sidebar-w`, `--tab-h` |
 | Fretboard | `web/src/modules/fretboard-module/fretboard.css` | `--note-root`, `--note-third`, `--wood-edge` |
@@ -30,8 +30,8 @@ Units: CSS pixels. Root font size is 16px, with user text-size settings of 18px 
 
 | Role | Family | Fallback | Weights | Loading | Notes |
 | --- | --- | --- | --- | --- | --- |
-| UI / text | DM Sans | system-ui, sans-serif | 400, 500, 600, 700 | Google Fonts | Interface face |
-| Brand / lesson titles | Fraunces | Georgia, serif | 500, 600, 700 | Google Fonts | Brand and theory lesson titles only |
+| UI / text | IBM Plex Sans | system-ui, sans-serif | 400, 500, 600, 700 | Google Fonts | Interface face |
+| Brand / lesson titles | Literata | Georgia, serif | 500, 600, 700 | Google Fonts | Brand and theory lesson titles only |
 | Mono / numerals | ui-monospace | SF Mono, Menlo, monospace | 400 | System | Code and numeric readouts |
 
 No other families. Use tabular numerals for comparisons.
@@ -51,20 +51,20 @@ No other families. Use tabular numerals for comparisons.
 
 | Role | Token | Light | Dark | Usage |
 | --- | --- | --- | --- | --- |
-| canvas | `--bg` | `#f5f7f8` | `#101418` | App background |
-| surface | `--bg-elevated` | `#ffffff` | `#181e24` | Panels |
-| muted surface | `--bg-muted` | `#e7ecef` | `#202830` | Hover, quiet fills |
-| text | `--text` | `#17212b` | `#e8edf2` | Main text |
-| text muted | `--text-muted` | `#526070` | `#98a5b3` | Secondary text |
-| border | `--border` | `#dde3e8` | `#303a44` | Hairline |
-| border strong | `--border-strong` | `#c5ced6` | `#44515d` | Stronger divider |
-| action | `--accent` | `#0f766e` | `#2dd4bf` | Primary action, current nav |
-| action hover | `--accent-hover` | `#115e59` | `#5eead4` | Hover on action |
-| action soft | `--accent-soft` | `#e2f2ef` | `#173b39` | Selected fill |
-| on action | `--on-accent` | `#ffffff` | `#042f2e` | Text on action |
-| success | `--success` | `#15803d` | `#4ade80` | Correct |
-| warning | `--warning` | `#b45309` | `#fbbf24` | Caution |
-| danger | `--danger` | `#b91c1c` | `#f87171` | Error |
+| canvas | `--bg` | `#f3eee4` | `#161310` | App background |
+| surface | `--bg-elevated` | `#fbf7f0` | `#221c18` | Panels |
+| muted surface | `--bg-muted` | `#e7dfd2` | `#2c241e` | Hover, quiet fills |
+| text | `--text` | `#1f1812` | `#f0e7db` | Main text |
+| text muted | `--text-muted` | `#5a4c40` | `#c0b09f` | Secondary text |
+| border | `--border` | `#d5cbbd` | `#3d332b` | Hairline |
+| border strong | `--border-strong` | `#b9ad9d` | `#56483c` | Stronger divider |
+| action | `--accent` | `#8f3f12` | `#e0a15a` | Primary action, current nav |
+| action hover | `--accent-hover` | `#73310c` | `#f0bc7a` | Hover on action |
+| action soft | `--accent-soft` | `#f3e0cc` | `#3a2a1c` | Selected fill |
+| on action | `--on-accent` | `#fff8f1` | `#1a120c` | Text on action |
+| success | `--success` | `#2f6b3a` | `#7dce8a` | Correct |
+| warning | `--warning` | `#9a4d0f` | `#f0b45a` | Caution |
+| danger | `--danger` | `#9f2d2d` | `#f08a8a` | Error |
 
 Fretboard note roles:
 
@@ -79,7 +79,7 @@ Fretboard note roles:
 
 Triad diagrams use the same note roles. State never relies on color alone. Note dots also carry a name or degree.
 
-Muted text `#526070` on canvas `#f5f7f8` is above 4.5:1.
+Muted text `#5a4c40` on canvas `#f3eee4` is above 4.5:1.
 
 ## Spacing
 
@@ -88,17 +88,18 @@ Closed scale: 4, 8, 12, 16, 24, 32, 48. Tokens: `--space-1` through `--space-6`.
 - Within a control group: 8px
 - Between groups: 16px
 - Page padding: 16px
-- Header height: 48px
+- Header height: 52px
 - Sidebar width: 228px
-- Mobile tab bar: 58px
+- Mobile tab bar: 62px
+- Control height: 44px (`--control-h`)
 
 ## Radii
 
 | Role | Token | Value | Usage |
 | --- | --- | --- | --- |
-| control | `--radius-sm` | 6px | Buttons, fields, tabs |
-| panel | `--radius-md` | 8px | Grouped controls |
-| instrument | `--radius-md` | 8px | Fretboard frame |
+| control | `--radius-sm` | 8px | Buttons, fields, tabs |
+| panel | `--radius-md` | 10px | Grouped controls |
+| instrument | `--radius-md` | 10px | Fretboard frame |
 | pill | 999px | 999px | Only note dots and status dots |
 
 ## Borders and depth
@@ -111,10 +112,10 @@ Closed scale: 4, 8, 12, 16, 24, 32, 48. Tokens: `--space-1` through `--space-6`.
 
 Shared controls live in `web/src/ui/`:
 
-- Button: min-height 36px, radius 6px, 1px border. Primary uses `--accent`.
+- Button: min-height 44px, radius 8px, 1px border. Primary uses `--accent`. Pressed state translates 1px down.
 - Tab: same height and radius as a button. Selected state uses `--accent-soft` plus text.
-- Field: labeled native select or input, full width inside the group.
-- Panel: 1px border, radius 8px, elevated surface.
+- Field: labeled native select or input, full width inside the group, 44px tall.
+- Panel: 1px border, radius 10px, elevated surface.
 
 Same selected state everywhere. Module chips map onto `.ui-tab` or the same selected fill.
 
@@ -122,9 +123,10 @@ Same selected state everywhere. Module chips map onto `.ui-tab` or the same sele
 
 - Desktop from 1024px: sidebar plus main column
 - Below 1024px: top bar plus bottom tabs
+- Dashboard starts with resume and today’s practice, then large tool buttons grouped by neck and practice
 - Tool pages start with the task controls, then the musical surface
 - On fretboard pages, the neck is visible in the first desktop viewport at 1280×800
-- Primary playback actions stay in that first viewport
+- Primary playback actions stay in that first viewport and use the primary button
 
 ## Fretboard
 
@@ -144,10 +146,12 @@ Check 390×844, 768×1024, 1280×800, and 1440×900. Also check 150% text size. 
 - Selected tabs and nav items use fill plus text, not color alone
 - Disabled controls stay visible and inert
 - Keyboard users can reach every control
+- Hit targets are at least 44px tall
 
 ## Motion
 
 - `--motion-fast`: 120ms for hover and selection
+- Pressed buttons translate 1px down
 - No looping decoration
 - Reduced motion: instant state changes, feedback still visible
 

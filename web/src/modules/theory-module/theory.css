@@ -249,7 +249,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 38px;
+  min-height: var(--control-h);
   padding: 8px 10px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -412,7 +412,7 @@
 }
 
 .theory-search input {
-  min-height: 40px;
+  min-height: var(--control-h);
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -627,7 +627,7 @@
 .filter-chip {
   appearance: none;
   margin: 0;
-  min-height: 36px;
+  min-height: var(--control-h);
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -672,7 +672,7 @@
 .fretboard-restart {
   appearance: none;
   margin: 0;
-  min-height: 34px;
+  min-height: var(--control-h);
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;

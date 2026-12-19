@@ -1,3 +1,5 @@
+import { pluckBuffer } from '../../../audio/pluck.ts'
+
 export type Timbre = 'sine' | 'triangle' | 'guitar'
 
 export type ToneEvent = {
@@ -13,8 +15,6 @@ type Live = {
   gain: GainNode
   extras: AudioNode[]
 }
-
-const GUITAR_PARTIALS = [1, 0.48, 0.26, 0.14, 0.08, 0.045] as const
 
 /**
  * Pitched tones for ear training and Hear playback.
@@ -133,45 +133,32 @@ export class ToneBench {
   }
 
   private scheduleGuitar(ctx: AudioContext, when: number, frequency: number, duration: number, amount: number) {
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'lowpass'
-    filter.frequency.setValueAtTime(Math.min(5200, frequency * 14), when)
-    filter.frequency.exponentialRampToValueAtTime(Math.max(700, frequency * 3.2), when + duration)
-    filter.Q.setValueAtTime(0.8, when)
-    if (this.master) filter.connect(this.master)
-
-    GUITAR_PARTIALS.forEach((partial, index) => {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      const partialDuration = duration * (index === 0 ? 1 : Math.max(0.28, 1 - index * 0.13))
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(frequency * (index + 1), when)
-      const peak = Math.max(0.0008, amount * partial)
-      gain.gain.setValueAtTime(0.0001, when)
-      gain.gain.exponentialRampToValueAtTime(peak, when + 0.006)
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + partialDuration)
-      osc.connect(gain)
-      gain.connect(filter)
-      osc.start(when)
-      osc.stop(when + partialDuration + 0.03)
-      this.live.push({ source: osc, gain, extras: index === 0 ? [filter] : [] })
-    })
-
-    const noise = ctx.createBufferSource()
-    const noiseGain = ctx.createGain()
-    const noiseFilter = ctx.createBiquadFilter()
-    noise.buffer = pluckNoise(ctx)
-    noiseFilter.type = 'bandpass'
-    noiseFilter.frequency.setValueAtTime(Math.min(3800, frequency * 8), when)
-    noiseFilter.Q.setValueAtTime(0.9, when)
-    noiseGain.gain.setValueAtTime(Math.max(0.0008, amount * 0.18), when)
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.028)
-    noise.connect(noiseFilter)
-    noiseFilter.connect(noiseGain)
-    noiseGain.connect(filter)
-    noise.start(when)
-    noise.stop(when + 0.04)
-    this.live.push({ source: noise, gain: noiseGain, extras: [noiseFilter] })
+    const ring = Math.max(duration + 0.35, 0.7)
+    const source = ctx.createBufferSource()
+    const gain = ctx.createGain()
+    const body = ctx.createBiquadFilter()
+    const air = ctx.createBiquadFilter()
+    source.buffer = pluckBuffer(ctx, frequency, ring)
+    body.type = 'peaking'
+    body.frequency.setValueAtTime(frequency < 180 ? 140 : 210, when)
+    body.Q.setValueAtTime(1.1, when)
+    body.gain.setValueAtTime(3.2, when)
+    air.type = 'lowpass'
+    air.frequency.setValueAtTime(Math.min(6200, frequency * 16), when)
+    air.frequency.exponentialRampToValueAtTime(Math.max(900, frequency * 4.2), when + ring)
+    air.Q.setValueAtTime(0.7, when)
+    const peak = Math.max(0.0008, amount * 1.35)
+    gain.gain.setValueAtTime(0.0001, when)
+    gain.gain.exponentialRampToValueAtTime(peak, when + 0.004)
+    gain.gain.setValueAtTime(peak, when + Math.max(0.05, duration * 0.72))
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + ring)
+    source.connect(body)
+    body.connect(air)
+    air.connect(gain)
+    if (this.master) gain.connect(this.master)
+    source.start(when)
+    source.stop(when + ring + 0.02)
+    this.live.push({ source, gain, extras: [body, air] })
   }
 
   private ensure(): AudioContext {
@@ -190,16 +177,6 @@ export class ToneBench {
     }
     return this.ctx
   }
-}
-
-function pluckNoise(ctx: AudioContext): AudioBuffer {
-  const length = Math.max(32, Math.floor(ctx.sampleRate * 0.04))
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let index = 0; index < data.length; index += 1) {
-    data[index] = (Math.random() * 2 - 1) * (1 - index / data.length)
-  }
-  return buffer
 }
 
 let bench: ToneBench | null = null

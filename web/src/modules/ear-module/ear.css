@@ -24,8 +24,10 @@
 }
 
 .ear-play,
-.ear-row button {
-  min-height: 44px;
+.ear-row button,
+.ear-sections button,
+.ear-pegs button {
+  min-height: var(--control-h);
 }
 
 @media (max-width: 800px) {
@@ -105,6 +107,7 @@
   border-color: var(--accent-border);
 }
 
+.ear-row .ear-play,
 .ear-play {
   background: var(--accent);
   color: var(--on-accent);

@@ -85,7 +85,7 @@
 .fk-edit-row button,
 .fk-panel button,
 .fk-bar-actions button {
-  min-height: 36px;
+  min-height: var(--control-h);
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -292,7 +292,7 @@
 }
 
 .fk-stage-select select {
-  min-height: 40px;
+  min-height: var(--control-h);
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -451,7 +451,7 @@
 .fk-check {
   flex-direction: row;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--control-h);
 }
 
 .fk-transport input,
@@ -463,7 +463,7 @@
 .fk-stack textarea,
 .fk-stack select,
 .fk-bar-meta select {
-  min-height: 36px;
+  min-height: var(--control-h);
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 8px;

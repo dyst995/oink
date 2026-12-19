@@ -64,7 +64,7 @@ These are the current shared pieces. They are not yet a single extracted package
 
 **Shared neck.** `fretboard-module/Fretboard.tsx` draws the interactive neck. Arpeggios, triads, voicings, intervals, improvisation, transcription, TAB, and composition reuse it. Overlays already on the board cover interval pairs, voicing windows, visible notes, bass outlines, and current-chord tones.
 
-**Rhythm and audio.** `rhythm-module/theory/` and `rhythm-module/audio/engine.ts` own tempo, schedule, and the metronome transport. Funk and ear training use that engine. Pitched playback for scales, chords, and drills goes through `web/src/audio/play.ts`, which uses `ear-module/audio/tones.ts` and stops the metronome first. `web/src/audio/register.ts` keeps scales and chords in a rising register. Hear playback uses a plucked guitar timbre; ear drills keep the selected sine, triangle, or guitar tone. Microphone detection stays in the ear module.
+**Rhythm and audio.** `rhythm-module/theory/` and `rhythm-module/audio/engine.ts` own tempo, schedule, and the metronome transport. Funk and ear training use that engine. Pitched playback for scales, chords, and drills goes through `web/src/audio/play.ts`, which uses `ear-module/audio/tones.ts` and stops the metronome first. `web/src/audio/register.ts` keeps scales and chords in a rising register. Hear playback uses an in-tune plucked-string model from `web/src/audio/pluck.ts`; ear drills keep the selected sine, triangle, or guitar tone. Microphone detection stays in the ear module.
 
 **Exercise and progress.** `web/src/practice/exercise.ts` defines launchable exercises. `web/src/practice/progress.ts` reads theory, ear, funk, and practice stores. Dashboard and Practice Studio use that reader.
 

@@ -1,3 +1,4 @@
+import { pluckBuffer } from '../../../audio/pluck.ts'
 import type { ClickKind } from '../theory/spec.ts'
 import type { Voice } from '../theory/schedule.ts'
 
@@ -43,8 +44,11 @@ export function scheduleClick(
   if (mix.click === 'woodblock') return woodblock(ctx, destination, noise, when, amount)
   if (mix.click === 'cowbell') return cowbell(ctx, destination, when, amount, voice === 'accent')
   if (mix.click === 'beep') return tone(ctx, destination, when, amount, voice === 'accent' ? 1320 : voice === 'subdivision' ? 880 : 988, 'square', 0.07)
-  const frequency = voice === 'accent' ? 1480 : voice === 'subdivision' ? 980 : 1180
-  return tone(ctx, destination, when, amount * 0.82, frequency, 'sine', voice === 'subdivision' ? 0.028 : 0.04)
+  const frequency = voice === 'accent' ? 920 : voice === 'subdivision' ? 640 : 760
+  return [
+    ...tone(ctx, destination, when, amount * 0.7, frequency, 'sine', voice === 'subdivision' ? 0.03 : 0.045),
+    ...noiseClick(ctx, destination, noise, when, amount * 0.22, 0.012, voice === 'accent' ? 1400 : 1100),
+  ]
 }
 
 function voiceGain(voice: Voice, mix: Mix): number {
@@ -202,26 +206,7 @@ function guitarStab(
   frequency: number,
   decay: number,
 ): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
-  const partials = [1, 0.42, 0.2]
-  return partials.flatMap((partial, index) => {
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    const filter = ctx.createBiquadFilter()
-    const length = decay * (index === 0 ? 1 : 0.7)
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(frequency * (index + 1), when)
-    filter.type = 'lowpass'
-    filter.frequency.setValueAtTime(Math.min(4200, frequency * 12), when)
-    gain.gain.setValueAtTime(0.0001, when)
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, amount * partial), when + 0.005)
-    gain.gain.exponentialRampToValueAtTime(0.001, when + length)
-    osc.connect(filter)
-    filter.connect(gain)
-    gain.connect(destination)
-    osc.start(when)
-    osc.stop(when + length + 0.02)
-    return [{ source: osc, gain, end: when + length + 0.02 }]
-  })
+  return stringVoice(ctx, destination, when, amount, frequency, Math.max(0.16, decay + 0.12))
 }
 
 function pluck(
@@ -231,18 +216,32 @@ function pluck(
   amount: number,
   accent: boolean,
 ): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
-  const osc = ctx.createOscillator()
+  return stringVoice(ctx, destination, when, amount, accent ? 196 : 146.8, 0.28)
+}
+
+function stringVoice(
+  ctx: AudioContext,
+  destination: AudioNode,
+  when: number,
+  amount: number,
+  frequency: number,
+  seconds: number,
+): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
+  const source = ctx.createBufferSource()
   const gain = ctx.createGain()
-  osc.type = 'triangle'
-  osc.frequency.setValueAtTime(accent ? 392 : 262, when)
-  osc.frequency.exponentialRampToValueAtTime(accent ? 196 : 160, when + 0.12)
-  gain.gain.setValueAtTime(amount, when)
-  gain.gain.exponentialRampToValueAtTime(0.001, when + 0.14)
-  osc.connect(gain)
+  const filter = ctx.createBiquadFilter()
+  source.buffer = pluckBuffer(ctx, frequency, seconds)
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(Math.min(4800, frequency * 14), when)
+  gain.gain.setValueAtTime(0.0001, when)
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, amount), when + 0.004)
+  gain.gain.exponentialRampToValueAtTime(0.001, when + seconds)
+  source.connect(filter)
+  filter.connect(gain)
   gain.connect(destination)
-  osc.start(when)
-  osc.stop(when + 0.16)
-  return [{ source: osc, gain, end: when + 0.16 }]
+  source.start(when)
+  source.stop(when + seconds + 0.02)
+  return [{ source, gain, end: when + seconds + 0.02 }]
 }
 
 export function createNoiseBuffer(ctx: AudioContext): AudioBuffer {

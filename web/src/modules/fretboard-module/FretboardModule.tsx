@@ -157,6 +157,8 @@ export function FretboardModule() {
           </label>
 
           <PatternSelector formula={formula} onSelect={handlePreset} />
+        </div>
+        <div className="fx-actions">
           <HearButton pitchClasses={tones.map((tone) => tone.pitchClass)} contour="up-down" label="Hear scale" />
           <button
             type="button"

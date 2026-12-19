@@ -20,6 +20,7 @@ export function HearButton({
 }: HearButtonProps) {
   return (
     <Button
+      variant="primary"
       onClick={() => {
         if (midis && midis.length > 0) {
           playMidiNotes(midis, { together })

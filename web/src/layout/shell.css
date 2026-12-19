@@ -1,5 +1,5 @@
 .app-shell {
-  --tab-h: 58px;
+  --tab-h: 62px;
   min-height: 100svh;
   background: var(--bg);
 }
@@ -34,6 +34,12 @@
   text-decoration: none;
 }
 
+.app-side .app-brand {
+  display: block;
+  padding: 4px 12px 8px;
+  font-size: 1.35rem;
+}
+
 .app-brand:hover {
   color: var(--accent);
 }
@@ -58,8 +64,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 0 10px;
+  min-height: var(--control-h);
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
@@ -92,7 +98,7 @@
 
 .app-audio button {
   margin-left: auto;
-  min-height: 32px;
+  min-height: var(--control-h);
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -127,7 +133,7 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-height: 46px;
+  min-height: 50px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -236,7 +242,7 @@
 
 .app-choice button,
 .app-counter button {
-  min-height: 36px;
+  min-height: var(--control-h);
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -277,8 +283,8 @@ button.app-side-link {
 .app-side-label {
   display: flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: var(--control-h);
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   color: var(--text);
   font-size: 0.88rem;
@@ -365,6 +371,14 @@ button.app-side-link {
     right: 24px;
     left: auto;
     width: min(420px, calc(100vw - 280px));
+  }
+
+  .app-shell.is-collapsed .app-side .app-brand {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    clip: rect(0 0 0 0);
   }
 
   .app-shell.is-collapsed .app-side-label,

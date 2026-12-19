@@ -6,6 +6,7 @@ import {
   withOctaveAndDescent,
 } from '../register.ts'
 import { progressionChords, progressionMidi } from '../../modules/ear-module/theory/harmonyDrills.ts'
+import { estimateFrequency, renderPluckedString } from '../pluck.ts'
 
 assert.equal(midiForPitchClass(0, 60), 60)
 assert.equal(midiForPitchClass(5, 60), 65)
@@ -21,5 +22,13 @@ assert.deepEqual(progressionChords(60, 'I-IV-V'), [
   [67, 71, 74],
 ])
 assert.deepEqual(progressionMidi(60, 'I-IV-V').slice(0, 3), [60, 64, 67])
+
+const sampleRate = 48000
+for (const hz of [82.41, 110, 196, 329.63, 440, 659.25]) {
+  const samples = renderPluckedString(sampleRate, hz, 0.7)
+  const estimated = estimateFrequency(samples, sampleRate)
+  const cents = 1200 * Math.log2(estimated / hz)
+  assert.ok(Math.abs(cents) < 8, `${hz} Hz plucked at ${estimated.toFixed(2)} Hz (${cents.toFixed(1)} cents)`)
+}
 
 console.log('Playback register checks passed')

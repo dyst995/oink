@@ -14,7 +14,7 @@
 .arp-patterns button,
 .arp-choices button,
 .arp-next {
-  min-height: 36px;
+  min-height: var(--control-h);
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text);
@@ -54,7 +54,7 @@
 
 .arp-controls select {
   width: 100%;
-  min-height: 36px;
+  min-height: var(--control-h);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg);
