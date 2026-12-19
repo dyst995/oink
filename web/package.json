@@ -15,7 +15,8 @@
     "validate:funk": "node src/modules/funk-module/scripts/validate-funk.mjs",
     "validate:ear": "node src/modules/ear-module/scripts/validate-ear.mjs",
     "validate:trainer": "node src/modules/memorization-module/scripts/validate-trainer.mjs",
-    "validate:triads": "node src/modules/triad-explorer-module/scripts/validate-triads.mjs"
+    "validate:triads": "node src/modules/triad-explorer-module/scripts/validate-triads.mjs",
+    "validate:arpeggios": "node src/modules/arpeggio-module/scripts/validate-arpeggios.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

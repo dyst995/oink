@@ -4,6 +4,7 @@ import { EarModule } from './modules/ear-module/index.ts'
 import { FunkModule } from './modules/funk-module/index.ts'
 import { FretboardModule } from './modules/fretboard-module/index.ts'
 import { RhythmModule } from './modules/rhythm-module/index.ts'
+import { ArpeggioModule } from './modules/arpeggio-module/index.ts'
 import { TriadExplorer } from './modules/triad-explorer-module/index.ts'
 import { TheoryModule } from './modules/theory-module/index.ts'
 import { IndexPage } from './pages/IndexPage.tsx'
@@ -26,6 +27,14 @@ export function AppRoutes() {
           element={
             <div id="panel-metronome">
               <RhythmModule />
+            </div>
+          }
+        />
+        <Route
+          path="arpeggios"
+          element={
+            <div id="panel-arpeggios">
+              <ArpeggioModule />
             </div>
           }
         />

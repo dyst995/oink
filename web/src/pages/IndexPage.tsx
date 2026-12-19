@@ -64,6 +64,7 @@ const PRACTICE = [
   { to: '/funk', label: 'Funk rhythm' },
   { to: '/ear', label: 'Ear training' },
   { to: '/triads', label: 'Triads' },
+  { to: '/arpeggios', label: 'Arpeggios' },
 ]
 
 export function IndexPage() {

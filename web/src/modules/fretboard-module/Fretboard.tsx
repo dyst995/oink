@@ -6,6 +6,7 @@ import {
   isChordToneDegree,
   pitchClassAt,
   type FormulaTone,
+  type GuitarString,
 } from './theory.ts'
 import {
   fretColumnLeft,
@@ -48,6 +49,12 @@ type FretboardProps = {
   inactiveStringIds?: ReadonlySet<string>
   /** When false, cells do not accept answers. */
   interactive?: boolean
+  /** Defaults to standard tuning. */
+  strings?: readonly GuitarString[]
+  /** When set, only these `stringId:fret` positions render as pattern notes. */
+  visibleNotes?: ReadonlySet<string> | null
+  /** Show the note name and the degree together. */
+  dualLabel?: boolean
 }
 
 function inlayLeft(fret: number): string {
@@ -99,6 +106,9 @@ export function Fretboard({
   inactiveFrets,
   inactiveStringIds,
   interactive = true,
+  strings = GUITAR_STRINGS,
+  visibleNotes = null,
+  dualLabel = false,
 }: FretboardProps) {
   const toneByPitchClass = new Map(tones.map((tone) => [tone.pitchClass, tone]))
   const frets = Array.from({ length: FRET_COUNT + 1 }, (_, fret) => fret)
@@ -126,7 +136,7 @@ export function Fretboard({
 
         <div className="board-body">
           <div className="headstock">
-            {GUITAR_STRINGS.map((string) => (
+            {strings.map((string) => (
               <div
                 className={inactiveStringIds?.has(string.id) ? 'string-label is-inactive' : 'string-label'}
                 key={string.id}
@@ -179,7 +189,7 @@ export function Fretboard({
               </div>
             ) : null}
 
-            {GUITAR_STRINGS.map((string, index) => (
+            {strings.map((string, index) => (
               <div
                 className={inactiveStringIds?.has(string.id) ? 'string-row is-inactive' : 'string-row'}
                 key={string.id}
@@ -193,10 +203,14 @@ export function Fretboard({
                     : false
                   const isSelected =
                     selected?.string.id === string.id && selected.fret === fret
-                  const showPatternNote = Boolean(tone && focused)
+                  const inVisible = !visibleNotes || visibleNotes.has(`${string.id}:${fret}`)
+                  const showPatternNote = Boolean(tone && focused && inVisible)
                   const inPair = Boolean(showPatternNote && tone && pairNotes?.has(tone.pitchClass))
                   const secondary = Boolean(showPatternNote && pairNotes && tone && !inPair)
-                  const showGhost = (showNonPattern && !tone) || Boolean(tone && !focused)
+                  const showGhost =
+                    (showNonPattern && !tone) ||
+                    Boolean(tone && !focused) ||
+                    Boolean(tone && focused && !inVisible && showNonPattern)
                   const containing = showShapes ? shapesContainingFret(fret, shapes) : []
                   const markerKind = markerMap.get(`${string.id}:${fret}`)
                   const fretInactive = Boolean(inactiveFrets?.has(fret) || inactiveStringIds?.has(string.id))
@@ -244,7 +258,16 @@ export function Fretboard({
                           aria-label={`${string.label} string, fret ${fret}, ${tone.degreeLabel}, ${tone.name}, ${tone.intervalName}${inPair ? ', highlighted thirds pair' : ''}${containing.length ? `, shapes ${containing.map((s) => s.id).join(', ')}` : ''}`}
                           onClick={canClick ? selectHere : undefined}
                         >
-                          {showLabels ? labelFor(tone, labelMode) : null}
+                          {showLabels ? (
+                            dualLabel ? (
+                              <span className="note-dual">
+                                <span>{tone.name}</span>
+                                <span>{tone.degreeLabel}</span>
+                              </span>
+                            ) : (
+                              labelFor(tone, labelMode)
+                            )
+                          ) : null}
                         </button>
                       ) : showGhost ? (
                         <button

@@ -12,6 +12,7 @@ const NAV = [
   { group: 'Learn', to: '/theory', label: 'Theory', end: false, mark: 'T' },
   { group: 'Explore', to: '/fretboard', label: 'Fretboard', end: false, mark: 'F' },
   { group: 'Explore', to: '/triads', label: 'Triads', end: false, mark: 'C' },
+  { group: 'Explore', to: '/arpeggios', label: 'Arpeggios', end: false, mark: 'A' },
   { group: 'Practice', to: '/metronome', label: 'Metronome', end: false, mark: 'M' },
   { group: 'Practice', to: '/funk', label: 'Funk rhythm', end: false, mark: 'R' },
   { group: 'Practice', to: '/ear', label: 'Ear training', end: false, mark: 'E' },
@@ -43,6 +44,7 @@ function pageName(pathname: string): string {
   if (pathname.startsWith('/theory')) return 'Theory'
   if (pathname.startsWith('/fretboard')) return 'Fretboard'
   if (pathname.startsWith('/triads')) return 'Triads'
+  if (pathname.startsWith('/arpeggios')) return 'Arpeggios'
   if (pathname.startsWith('/metronome')) return 'Metronome'
   if (pathname.startsWith('/funk')) return 'Funk rhythm'
   if (pathname.startsWith('/ear')) return 'Ear training'
@@ -140,7 +142,10 @@ export function AppLayout() {
     getToneBench().stop()
   }
 
-  const exploreActive = location.pathname.startsWith('/fretboard') || location.pathname.startsWith('/triads')
+  const exploreActive =
+    location.pathname.startsWith('/fretboard') ||
+    location.pathname.startsWith('/triads') ||
+    location.pathname.startsWith('/arpeggios')
   const practiceActive =
     location.pathname.startsWith('/metronome') ||
     location.pathname.startsWith('/funk') ||
@@ -259,6 +264,9 @@ export function AppLayout() {
           </NavLink>
           <NavLink to="/triads" className={({ isActive }) => (isActive ? 'is-active' : '')}>
             Triad explorer
+          </NavLink>
+          <NavLink to="/arpeggios" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Arpeggios
           </NavLink>
         </div>
       ) : null}

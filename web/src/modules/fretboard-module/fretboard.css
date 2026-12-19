@@ -527,6 +527,20 @@
   padding: 0;
 }
 
+.note-dual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.note-dual span:last-child {
+  font-size: 0.78em;
+  font-weight: 650;
+  opacity: 0.82;
+}
+
 .note-root,
 .note.note-root {
   background: var(--note-root);

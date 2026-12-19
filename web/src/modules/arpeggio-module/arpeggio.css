@@ -1,0 +1,140 @@
+.arpeggio-module {
+  gap: 16px;
+}
+
+.arp-tabs,
+.arp-patterns,
+.arp-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.arp-tabs button,
+.arp-patterns button,
+.arp-choices button,
+.arp-next {
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.arp-tabs button.is-active,
+.arp-patterns button.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--text-h);
+}
+
+.arp-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.arp-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.arp-controls select {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.arp-summary p,
+.arp-order,
+.arp-pattern-note,
+.arp-prompt,
+.arp-sequence p,
+.arp-inversions p,
+.arp-lesson p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.arp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arp-summary strong {
+  margin-right: 8px;
+}
+
+.arp-alias,
+.arp-selected,
+.arp-pattern-note {
+  color: var(--text-muted);
+}
+
+.arp-lesson {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.arp-lesson article,
+.arp-sequence,
+.arp-inversions,
+.arp-training {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.arp-lesson h2,
+.arp-practice-group h2 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.arp-practice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arp-order {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.arp-feedback.is-correct {
+  color: var(--success);
+}
+
+.arp-feedback.is-wrong {
+  color: var(--danger);
+}
+
+.arp-training {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arp-prompt {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
