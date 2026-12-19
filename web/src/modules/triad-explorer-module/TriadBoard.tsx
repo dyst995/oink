@@ -1,4 +1,6 @@
-import type { CSSProperties } from 'react'
+import { Fretboard } from '../fretboard-module/Fretboard.tsx'
+import { guitarString } from '../../theory/pitch.ts'
+import { formulaTonesFromTriad } from './formulaTones.ts'
 import { fretWindow, type TriadVoicing } from './theory.ts'
 
 type TriadBoardProps = {
@@ -7,68 +9,46 @@ type TriadBoardProps = {
   stringLabels: readonly [string, string, string]
 }
 
+const NOOP = () => {}
+
 export function TriadBoard({ voicing, stringLabels }: TriadBoardProps) {
   const { from, to } = fretWindow(voicing, 1)
-  const frets = Array.from({ length: to - from + 1 }, (_, index) => from + index)
-  const noteByString = new Map(voicing.notes.map((note) => [note.stringLabel, note]))
-  const displayStrings = [...stringLabels].reverse()
-  const columns = {
-    '--triad-cols': `28px repeat(${frets.length}, minmax(34px, 1fr))`,
-  } as CSSProperties
+  const strings = [...voicing.notes]
+    .map((note) => guitarString(note.stringNumber))
+    .sort((left, right) => left.number - right.number)
+  const tones = formulaTonesFromTriad(voicing.notes.map((note) => note.tone))
+  const visibleNotes = new Set(voicing.notes.map((note) => `${note.stringNumber}:${note.fret}`))
+  const bassKey = `${voicing.bass.stringNumber}:${voicing.bass.fret}`
 
   return (
     <div
-      className="triad-board"
-      style={columns}
+      className="triad-board-shared"
       role="img"
       aria-label={diagramLabel(voicing, stringLabels)}
     >
-      <div className="triad-board-row triad-fret-numbers" aria-hidden="true">
-        <span />
-        {frets.map((fret) => (
-          <span key={fret} className="triad-fret-number">
-            {fret}
-          </span>
-        ))}
-      </div>
-
-      {displayStrings.map((label) => {
-        const note = noteByString.get(label)
-        return (
-          <div key={label} className="triad-board-row triad-string-row">
-            <span className="triad-string-label">{label}</span>
-            {frets.map((fret) => {
-              const active = note?.fret === fret
-              const isBass = Boolean(active && note && note.midi === voicing.bass.midi)
-              return (
-                <div
-                  key={fret}
-                  className={fret === 0 ? 'triad-fret triad-fret-open' : 'triad-fret'}
-                >
-                  <span className="triad-string-wire" aria-hidden="true" />
-                  {active && note ? (
-                    <span
-                      className={[
-                        'triad-dot',
-                        `triad-dot-${note.tone.role}`,
-                        isBass ? 'is-bass' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                    >
-                      <span className="triad-dot-text">
-                        {note.tone.degreeLabel}
-                        <span className="triad-dot-sep"> · </span>
-                        {note.tone.name}
-                      </span>
-                    </span>
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
-        )
-      })}
+      <Fretboard
+        tones={tones}
+        labelMode="degrees"
+        showRoots
+        showLabels
+        showFretNumbers
+        showNonPattern={false}
+        showShapes={false}
+        shapes={[]}
+        focusMode="all"
+        focusDegree=""
+        focusInterval={0}
+        pairNotes={null}
+        selected={null}
+        onSelect={NOOP}
+        interactive={false}
+        strings={strings}
+        visibleNotes={visibleNotes}
+        dualLabel
+        fretStart={from}
+        fretEnd={to}
+        bassKey={bassKey}
+      />
     </div>
   )
 }

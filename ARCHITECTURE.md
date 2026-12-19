@@ -20,11 +20,10 @@ web/src/
   layout/          shell, nav, settings
   pages/           dashboard
   lib/             theme, study mode, practice focus, last theory visit
+  theory/          shared pitch, spelling, and guitar-string data
   modules/         one folder per learning tool
   data/            flashcard JSON
 ```
-
-`SiteHeader.tsx` and `site-header.css` are unused leftovers from the previous shell.
 
 ## Modules
 
@@ -45,9 +44,9 @@ Each module keeps UI, CSS, domain files, and usually a `scripts/validate-*.mjs` 
 
 These are the current shared pieces. They are not yet a single extracted package.
 
-**Fretboard theory.** `fretboard-module/theory.ts` owns pitch-class math, formula parsing, guitar strings, and note lookup. Arpeggios import from it. Triads import `mod12` and `parseKey`, then keep their own triad spelling and neck model.
+**Shared pitch.** `web/src/theory/pitch.ts` owns letters, pitch class, key parsing, spelling, and standard guitar strings including open MIDI. `fretboard-module/theory.ts` re-exports those primitives and still owns formula parsing and scale/chord lookup. Triads and arpeggios reuse the shared pitch core.
 
-**Shared neck.** `fretboard-module/Fretboard.tsx` draws the interactive neck. Arpeggios reuse it. Triads still draw their own boards in `TriadBoard.tsx` and `WholeFretboardView.tsx`.
+**Shared neck.** `fretboard-module/Fretboard.tsx` draws the interactive neck. Arpeggios and triads reuse it. Triad whole-neck and inversion cards pass fret windows, visible notes, bass outlines, and inversion regions into that board.
 
 **Rhythm and audio clock.** `rhythm-module/theory/` and `rhythm-module/audio/engine.ts` own tempo, schedule, and the metronome transport. Funk and ear training use that engine. Ear training also has `ear-module/audio/tones.ts` for pitched tones and `detect.ts` for microphone input.
 
@@ -94,7 +93,6 @@ npm run validate:flashcards
 npm run validate:rhythm
 npm run validate:funk
 npm run validate:ear
-npm run validate:trainer
 npm run validate:triads
 npm run validate:arpeggios
 npm run lint
@@ -105,9 +103,9 @@ UI changes also need a browser check of the affected routes.
 
 ## Known structural debt
 
-- Music theory is shared through the fretboard module, not a dedicated theory package.
-- Triads still keep a second neck drawing and some duplicated pitch constants.
-- `FunkModule.tsx`, `MetronomePanel.tsx`, and `ArpeggioModule.tsx` are large.
+- Formula parsing still lives in `fretboard-module/theory.ts`; only pitch primitives moved to `web/src/theory/`.
+- `ArpeggioModule.tsx` is still large.
 - Routes import module internals in a few places instead of only `index.ts`.
+- Visual unification waits on `DESIGN.md` approval.
 
 Do not start a rewrite to clean these up unless the current task requires it.

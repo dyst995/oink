@@ -1,27 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
 import { setPracticeFocus } from '../../lib/practiceFocus.ts'
 import { getMetronomeEngine, IDLE_SNAPSHOT, type TransportSnapshot } from '../rhythm-module/audio/engine.ts'
-import type { Mix } from '../rhythm-module/audio/sounds.ts'
-import { describeTempoMap, type TempoSpan } from '../rhythm-module/theory/tempo.ts'
+import { describeTempoMap } from '../rhythm-module/theory/tempo.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
 import { FunkGrid } from './FunkGrid.tsx'
-import { CATALOG, STAGES, catalogGroove } from './theory/catalog.ts'
-import { DEFAULT_GENERATE, generateGroove, type GenerateOptions } from './theory/generate.ts'
-import { describeBar, cloneGroove, blankGroove, GROOVE_FILE_KIND, type EditTool, type FunkBar, type FunkGroove, type FunkStage, type Mastery } from './theory/model.ts'
+import { FunkLayer } from './FunkLayer.tsx'
+import { FunkLibrary } from './FunkLibrary.tsx'
+import { FunkTools } from './FunkTools.tsx'
+import { CATALOG, catalogGroove } from './theory/catalog.ts'
+import { describeBar, cloneGroove, type EditTool, type FunkBar, type FunkGroove, type FunkStage } from './theory/model.ts'
 import { buildFunkSpec, loopBounds, openingBpm, playhead, type FunkPlayback } from './theory/playback.ts'
-import { beginnerLadder, oneTempoPerBar, spansFromRecipe } from './theory/tempoPlan.ts'
 import {
   loadFunkStore,
-  normalizeGroove,
   saveFunkStore,
   workingGroove,
-  type ExerciseProgress,
   type FunkSettings,
   type FunkStore,
 } from './storage.ts'
+import {
+  MASTERY,
+  cycle,
+  emptyProgress,
+  funkMix,
+  omit,
+  playbackFrom,
+  setProgress,
+  toggle,
+} from './funkHelpers.ts'
 import './funk.css'
-
-const MASTERY: Mastery[] = ['learning', 'practicing', 'comfortable', 'mastered']
 
 export function FunkModule() {
   const [store, setStore] = useState<FunkStore>(loadFunkStore)
@@ -217,7 +223,6 @@ export function FunkModule() {
   const playBar = snapshot.countIn ? -1 : snapshot.bar - runCountIn
   const head = playing && !snapshot.waiting && playBar >= 0 ? playhead(playBar, groove, store.settings.loopStart, store.settings.loopEnd) : null
   const shownBar = groove.bars[Math.min(selectedBar, groove.bars.length - 1)] ?? groove.bars[0]
-  const listed = stage === 'saved' ? store.custom : CATALOG.filter((item) => item.stage === stage)
   const syllable = ['1', 'e', '&', 'a'][snapshot.slotInBeat] ?? ''
   const pass = head ? Math.floor(playBar / bounds.span) + 1 : 1
   const position = !playing
@@ -233,53 +238,14 @@ export function FunkModule() {
   return (
     <section className={focus ? 'fk-page is-focus' : 'fk-page'} aria-label="Funk rhythm training">
       <div className="fk-layout">
-        <aside className="fk-library" aria-label="Exercise library">
-          <label className="fk-stage-select">
-            Stage
-            <select
-              value={String(stage)}
-              onChange={(event) => {
-                const value = event.target.value
-                setStage(value === 'saved' ? 'saved' : (Number(value) as FunkStage))
-              }}
-            >
-              {STAGES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.id}. {item.title}
-                </option>
-              ))}
-              <option value="saved">Saved</option>
-            </select>
-          </label>
-          <p className="fk-help">{stage === 'saved' ? 'Grooves you saved in this browser.' : STAGES[stage - 1]?.blurb}</p>
-          <div className="fk-exercise-list">
-            {listed.length === 0 ? <p className="fk-help">Nothing saved yet. Edit a pattern and choose Save.</p> : null}
-            {listed.map((item) => {
-              const mark = store.progress[item.id]
-              return (
-                <div key={item.id} className={item.id === groove.id ? 'fk-exercise is-active' : 'fk-exercise'}>
-                  <button type="button" className="fk-exercise-main" onClick={() => selectExercise(item.id)} aria-current={item.id === groove.id ? 'true' : undefined}>
-                    <span>{item.name}</span>
-                    <small>
-                      Level {item.difficulty}
-                      {mark?.status ? ` · ${mark.status}` : ''}
-                      {mark?.favorite ? ' · favorite' : ''}
-                    </small>
-                  </button>
-                  <button
-                    type="button"
-                    className={mark?.favorite ? 'fk-star is-on' : 'fk-star'}
-                    aria-pressed={mark?.favorite === true}
-                    aria-label={mark?.favorite ? `Remove ${item.name} from favorites` : `Favorite ${item.name}`}
-                    onClick={() => setProgress(setStore, item.id, { favorite: !mark?.favorite }, store.settings.bpm)}
-                  >
-                    ★
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </aside>
+        <FunkLibrary
+          store={store}
+          stage={stage}
+          activeId={groove.id}
+          onStage={setStage}
+          onSelect={selectExercise}
+          setStore={setStore}
+        />
 
         <div className="fk-practice">
           <div className="fk-title-row">
@@ -443,409 +409,34 @@ export function FunkModule() {
           </p>
 
           <div className="fk-volumes">
-            <Layer label="Click" on={store.settings.layers.click} volume={store.settings.volumes.click} onToggle={(click) => patchSettings({ layers: { ...store.settings.layers, click } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, click: value } })} />
-            <Layer label="Chords" on={store.settings.layers.chord} volume={store.settings.volumes.chord} onToggle={(chord) => patchSettings({ layers: { ...store.settings.layers, chord } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, chord: value } })} />
-            <Layer label="Mutes" on={store.settings.layers.mute} volume={store.settings.volumes.mute} onToggle={(mute) => patchSettings({ layers: { ...store.settings.layers, mute } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, mute: value } })} />
-            <Layer label="Accents" on={store.settings.layers.accent} volume={store.settings.volumes.accent} onToggle={(accent) => patchSettings({ layers: { ...store.settings.layers, accent } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, accent: value } })} />
+            <FunkLayer label="Click" on={store.settings.layers.click} volume={store.settings.volumes.click} onToggle={(click) => patchSettings({ layers: { ...store.settings.layers, click } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, click: value } })} />
+            <FunkLayer label="Chords" on={store.settings.layers.chord} volume={store.settings.volumes.chord} onToggle={(chord) => patchSettings({ layers: { ...store.settings.layers, chord } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, chord: value } })} />
+            <FunkLayer label="Mutes" on={store.settings.layers.mute} volume={store.settings.volumes.mute} onToggle={(mute) => patchSettings({ layers: { ...store.settings.layers, mute } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, mute: value } })} />
+            <FunkLayer label="Accents" on={store.settings.layers.accent} volume={store.settings.volumes.accent} onToggle={(accent) => patchSettings({ layers: { ...store.settings.layers, accent } })} onVolume={(value) => patchSettings({ volumes: { ...store.settings.volumes, accent: value } })} />
             <label>
               Master
               <input type="range" min={0} max={1} step={0.01} value={store.settings.volumes.master} onChange={(event) => patchSettings({ volumes: { ...store.settings.volumes, master: Number(event.target.value) } })} />
             </label>
           </div>
 
-          <div className="fk-edit-row">
-            <button
-              type="button"
-              onClick={() => {
-                setStore((current) => {
-                  const next = workingGroove(current)
-                  if (!next || next.bars.length >= 8) return current
-                  const coveredAll = current.settings.loopEnd >= next.bars.length - 1
-                  const last = next.bars[next.bars.length - 1]
-                  if (last) next.bars.push(structuredClone(last))
-                  return {
-                    ...current,
-                    drafts: { ...current.drafts, [next.id]: next },
-                    settings: coveredAll ? { ...current.settings, loopEnd: next.bars.length - 1 } : current.settings,
-                  }
-                })
-              }}
-              disabled={groove.bars.length >= 8}
-            >
-              Add bar
-            </button>
-            <button type="button" onClick={saveCopy}>Save</button>
-            <button
-              type="button"
-              onClick={() => {
-                setStore((current) => ({ ...current, drafts: omit(current.drafts, groove.id) }))
-                setNotice('Reset to the saved pattern.')
-              }}
-            >
-              Reset
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const created = blankGroove()
-                setStore((current) => ({
-                  ...current,
-                  custom: [created, ...current.custom].slice(0, 40),
-                  settings: { ...current.settings, activeId: created.id, loopStart: 0, loopEnd: 0 },
-                }))
-                setStage('saved')
-                setSelectedBar(0)
-              }}
-            >
-              New groove
-            </button>
-          </div>
-          {notice ? <p className="fk-notice">{notice}</p> : null}
-
-          <details className="fk-panel">
-            <summary>Tempo sequence</summary>
-            <div className="fk-stack">
-              <div className="fk-tool-row">
-                <button type="button" className={store.settings.tempo.kind === 'steady' ? 'fk-chip is-active' : 'fk-chip'} onClick={() => patchSettings({ tempo: { ...store.settings.tempo, kind: 'steady' } })}>
-                  One tempo
-                </button>
-                <button type="button" className={store.settings.tempo.kind === 'bars' ? 'fk-chip is-active' : 'fk-chip'} onClick={() => patchSettings({ tempo: { ...store.settings.tempo, kind: 'bars' } })}>
-                  Bar tempos
-                </button>
-              </div>
-              <div className="fk-recipe">
-                <label>Start<input type="number" min={20} max={300} value={recipe.start} onChange={(event) => setRecipe({ ...recipe, start: Number(event.target.value) })} /></label>
-                <label>Step<input type="number" min={1} max={40} value={recipe.step} onChange={(event) => setRecipe({ ...recipe, step: Number(event.target.value) })} /></label>
-                <label>Bars each<input type="number" min={1} max={16} value={recipe.barsEach} onChange={(event) => setRecipe({ ...recipe, barsEach: Number(event.target.value) })} /></label>
-                <label>Steps<input type="number" min={1} max={12} value={recipe.count} onChange={(event) => setRecipe({ ...recipe, count: Number(event.target.value) })} /></label>
-                <label>Fast<input type="number" min={20} max={300} value={recipe.fast} onChange={(event) => setRecipe({ ...recipe, fast: Number(event.target.value) })} /></label>
-              </div>
-              <div className="fk-tool-row">
-                <button type="button" onClick={() => applySpans(patchSettings, store.settings, spansFromRecipe({ kind: 'ascending', ...recipe }, store.settings.bpm))}>Ascending</button>
-                <button type="button" onClick={() => applySpans(patchSettings, store.settings, spansFromRecipe({ kind: 'descending', ...recipe }, store.settings.bpm))}>Descending</button>
-                <button type="button" onClick={() => applySpans(patchSettings, store.settings, spansFromRecipe({ kind: 'pyramid', ...recipe }, store.settings.bpm))}>Pyramid</button>
-                <button type="button" onClick={() => applySpans(patchSettings, store.settings, spansFromRecipe({ kind: 'alternating', slow: recipe.start, fast: recipe.fast, barsEach: recipe.barsEach, count: recipe.count }, store.settings.bpm))}>Alternating</button>
-                <button type="button" onClick={() => applySpans(patchSettings, store.settings, beginnerLadder())}>50 to 70 ladder</button>
-                <button type="button" onClick={() => applySpans(patchSettings, store.settings, oneTempoPerBar(groove.bars.length, store.settings.bpm))}>One tempo per bar</button>
-              </div>
-              <label className="fk-check">
-                <input type="checkbox" checked={store.settings.tempo.loop} onChange={(event) => patchSettings({ tempo: { ...store.settings.tempo, loop: event.target.checked } })} />
-                Repeat the progression
-              </label>
-              <ol className="fk-spans">
-                {store.settings.tempo.spans.map((span, index) => (
-                  <li key={index}>
-                    <label>
-                      Bars
-                      <input
-                        type="number"
-                        min={1}
-                        max={64}
-                        value={span.bars}
-                        onChange={(event) => patchSettings({ tempo: { ...store.settings.tempo, kind: 'bars', spans: replaceSpan(store.settings.tempo.spans, index, { bars: Number(event.target.value) }) } })}
-                      />
-                    </label>
-                    <label>
-                      BPM
-                      <input
-                        type="number"
-                        min={20}
-                        max={300}
-                        value={span.bpm}
-                        onChange={(event) => patchSettings({ tempo: { ...store.settings.tempo, kind: 'bars', spans: replaceSpan(store.settings.tempo.spans, index, { bpm: Number(event.target.value) }) } })}
-                      />
-                    </label>
-                    <button type="button" onClick={() => patchSettings({ tempo: { ...store.settings.tempo, spans: store.settings.tempo.spans.filter((_, item) => item !== index) } })} disabled={store.settings.tempo.spans.length <= 1}>
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <button
-                type="button"
-                onClick={() => patchSettings({ tempo: { ...store.settings.tempo, kind: 'bars', spans: [...store.settings.tempo.spans, { bars: 4, bpm: store.settings.bpm }] } })}
-                disabled={store.settings.tempo.spans.length >= 24}
-              >
-                Add tempo
-              </button>
-            </div>
-          </details>
-
-          <details className="fk-panel">
-            <summary>Generate a rhythm</summary>
-            <GeneratorForm
-              options={store.generator}
-              onChange={(generator) => setStore((current) => ({ ...current, generator }))}
-              onGenerate={(options) => {
-                const next = generateGroove(options, groove)
-                setStore((current) => ({ ...current, generator: options, drafts: { ...current.drafts, [next.id]: next } }))
-                setNotice('Generated a new pattern in the unlocked cells.')
-              }}
-            />
-          </details>
-
-          <details className="fk-panel">
-            <summary>Save, rename, import</summary>
-            <div className="fk-stack">
-              <label>
-                Name
-                <input value={groove.name} onChange={(event) => edit((next) => { next.name = event.target.value })} />
-              </label>
-              <label>
-                Collection
-                <input value={groove.collection} onChange={(event) => edit((next) => { next.collection = event.target.value })} />
-              </label>
-              <label>
-                Notes
-                <textarea rows={3} value={groove.coaching} onChange={(event) => edit((next) => { next.coaching = event.target.value })} />
-              </label>
-              <div className="fk-tool-row">
-                <button type="button" onClick={() => download(`${slug(groove.name)}.json`, JSON.stringify({ kind: GROOVE_FILE_KIND, version: 1, groove, tempo: store.settings.tempo }, null, 2))}>
-                  Export this groove
-                </button>
-                <button type="button" onClick={() => download('funk-grooves.json', JSON.stringify({ kind: GROOVE_FILE_KIND, version: 1, grooves: store.custom }, null, 2))} disabled={store.custom.length === 0}>
-                  Export saved
-                </button>
-                <button type="button" onClick={() => fileRef.current?.click()}>Import</button>
-                <input
-                  ref={fileRef}
-                  className="fk-visually-hidden"
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
-                    if (!file) return
-                    void file.text().then((text) => importText(text, setStore, setNotice, setStage)).catch(() => setNotice('That file could not be read.'))
-                  }}
-                />
-              </div>
-            </div>
-          </details>
-
-          <details className="fk-panel">
-            <summary>Practice log</summary>
-            <p className="fk-help">
-              {progress.bars} bars and {progress.reps} passes recorded. Mastery stays where you set it.
-              {progress.lastAt ? ` Last session ${progress.lastAt.slice(0, 10)}.` : ''}
-            </p>
-            <ul className="fk-history">
-              {store.history.slice().reverse().slice(0, 8).map((entry, index) => (
-                <li key={`${entry.at}-${index}`}>
-                  {entry.name}: {entry.bars} bars, {entry.reps} passes, {entry.bpm} BPM
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="fk-chip" onClick={() => setStage('saved')}>
-              Favorites live in Saved and on each exercise star.
-            </button>
-          </details>
+          <FunkTools
+            store={store}
+            groove={groove}
+            progress={progress}
+            recipe={recipe}
+            notice={notice}
+            fileRef={fileRef}
+            setStore={setStore}
+            setNotice={setNotice}
+            setStage={setStage}
+            setRecipe={setRecipe}
+            setSelectedBar={setSelectedBar}
+            patchSettings={patchSettings}
+            edit={edit}
+            saveCopy={saveCopy}
+          />
         </div>
       </div>
     </section>
   )
-}
-
-function GeneratorForm({
-  options,
-  onChange,
-  onGenerate,
-}: {
-  options: GenerateOptions
-  onChange: (options: GenerateOptions) => void
-  onGenerate: (options: GenerateOptions) => void
-}) {
-  function set<K extends keyof GenerateOptions>(key: K, value: GenerateOptions[K]) {
-    onChange({ ...options, [key]: value })
-  }
-  return (
-    <div className="fk-stack">
-      <div className="fk-recipe">
-        <label>Bars<input type="number" min={1} max={8} value={options.bars} onChange={(event) => set('bars', Number(event.target.value))} /></label>
-        <label>
-          Subdivision
-          <select value={options.subdivision} onChange={(event) => set('subdivision', event.target.value === 'eighth' ? 'eighth' : 'sixteenth')}>
-            <option value="eighth">Eighth notes</option>
-            <option value="sixteenth">Sixteenth notes</option>
-          </select>
-        </label>
-        <label>Difficulty<input type="number" min={1} max={5} value={options.difficulty} onChange={(event) => set('difficulty', clampLevel(Number(event.target.value)))} /></label>
-        <label>Sounded<input type="range" min={0} max={1} step={0.05} value={options.chordDensity} onChange={(event) => set('chordDensity', Number(event.target.value))} /></label>
-        <label>Muted<input type="range" min={0} max={1} step={0.05} value={options.muteDensity} onChange={(event) => set('muteDensity', Number(event.target.value))} /></label>
-        <label>Rests<input type="range" min={0} max={1} step={0.05} value={options.restDensity} onChange={(event) => set('restDensity', Number(event.target.value))} /></label>
-        <label>Accents<input type="range" min={0} max={1} step={0.05} value={options.accentDensity} onChange={(event) => set('accentDensity', Number(event.target.value))} /></label>
-        <label>Syncopation<input type="range" min={0} max={1} step={0.05} value={options.syncopation} onChange={(event) => set('syncopation', Number(event.target.value))} /></label>
-        <label>Repetition<input type="range" min={0} max={1} step={0.05} value={options.repetition} onChange={(event) => set('repetition', Number(event.target.value))} /></label>
-        <label>Complexity<input type="range" min={0} max={1} step={0.05} value={options.complexity} onChange={(event) => set('complexity', Number(event.target.value))} /></label>
-      </div>
-      <div className="fk-tool-row">
-        {(['chord', 'mute', 'rest', 'sustain'] as const).map((kind) => (
-          <label key={kind} className="fk-check">
-            <input
-              type="checkbox"
-              checked={options.allow[kind]}
-              onChange={(event) => set('allow', { ...options.allow, [kind]: event.target.checked })}
-            />
-            {kind}
-          </label>
-        ))}
-      </div>
-      <div className="fk-tool-row">
-        <button type="button" onClick={() => onGenerate(options)}>Generate</button>
-        <button type="button" onClick={() => onGenerate({ ...options, seed: (options.seed + 1) % 1000000 })}>Shuffle</button>
-        <button type="button" onClick={() => onChange(DEFAULT_GENERATE)}>Reset generator</button>
-      </div>
-      <p className="fk-help">Beginner difficulty repeats one cell across the bar. Higher difficulty and syncopation add offbeats and pushes across the bar line. Locked cells and locked bars stay.</p>
-    </div>
-  )
-}
-
-function Layer({
-  label,
-  on,
-  volume,
-  onToggle,
-  onVolume,
-}: {
-  label: string
-  on: boolean
-  volume: number
-  onToggle: (on: boolean) => void
-  onVolume: (volume: number) => void
-}) {
-  return (
-    <label className="fk-layer">
-      <input type="checkbox" checked={on} onChange={(event) => onToggle(event.target.checked)} />
-      {label}
-      <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => onVolume(Number(event.target.value))} />
-    </label>
-  )
-}
-
-function playbackFrom(settings: FunkSettings, groove: FunkGroove): FunkPlayback {
-  return {
-    bpm: settings.bpm,
-    countInBars: settings.countInBars,
-    repetitions: settings.repetitions,
-    click: settings.click,
-    accentDownbeat: settings.accentDownbeat,
-    accentBackbeat: settings.accentBackbeat,
-    layers: settings.layers,
-    tempo: settings.tempo,
-    loopStart: settings.loopStart,
-    loopEnd: settings.loopEnd,
-    groove,
-  }
-}
-
-function funkMix(settings: FunkSettings): Mix {
-  return {
-    master: settings.volumes.master,
-    accent: settings.volumes.click,
-    beat: settings.volumes.click,
-    subdivision: Math.min(1, settings.volumes.click * 0.72),
-    click: 'digital',
-    chord: settings.volumes.chord,
-    mute: settings.volumes.mute,
-    funkAccent: settings.volumes.accent,
-  }
-}
-
-function cycle(cell: FunkGroove['bars'][number]['cells'][number]) {
-  const order = ['rest', 'mute', 'chord', 'sustain'] as const
-  const articulation = order[(order.indexOf(cell.articulation) + 1) % order.length] ?? 'rest'
-  return { ...cell, articulation, accent: articulation === 'chord' || articulation === 'mute' ? cell.accent : false }
-}
-
-function toggle(cell: FunkGroove['bars'][number]['cells'][number]) {
-  if (cell.articulation !== 'chord' && cell.articulation !== 'mute') return { ...cell, accent: false }
-  return { ...cell, accent: !cell.accent }
-}
-
-function emptyProgress(bpm: number): ExerciseProgress {
-  return { status: 'learning', reps: 0, bars: 0, comfortableBpm: bpm, cleanBpm: bpm, favorite: false, lastAt: '' }
-}
-
-function setProgress(
-  setStore: (update: (current: FunkStore) => FunkStore) => void,
-  id: string,
-  patch: Partial<ExerciseProgress>,
-  bpm: number,
-) {
-  setStore((current) => {
-    const prev = current.progress[id] ?? emptyProgress(bpm)
-    const next = { ...prev, ...patch }
-    if (patch.comfortableBpm != null) next.comfortableBpm = Math.min(300, Math.max(20, Math.round(patch.comfortableBpm) || prev.comfortableBpm))
-    if (patch.cleanBpm != null) next.cleanBpm = Math.min(300, Math.max(20, Math.round(patch.cleanBpm) || prev.cleanBpm))
-    return { ...current, progress: { ...current.progress, [id]: next } }
-  })
-}
-
-function applySpans(patch: (settings: Partial<FunkSettings>) => void, settings: FunkSettings, spans: TempoSpan[]) {
-  patch({ tempo: { ...settings.tempo, kind: 'bars', spans } })
-}
-
-function replaceSpan(spans: TempoSpan[], index: number, patch: Partial<TempoSpan>): TempoSpan[] {
-  return spans.map((span, item) => (item === index ? { ...span, ...patch } : span))
-}
-
-function omit(drafts: Record<string, FunkGroove>, id: string): Record<string, FunkGroove> {
-  const next = { ...drafts }
-  delete next[id]
-  return next
-}
-
-function slug(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'funk-groove'
-}
-
-function download(filename: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-function importText(
-  text: string,
-  setStore: (update: (current: FunkStore) => FunkStore) => void,
-  setNotice: (notice: string) => void,
-  setStage: (stage: FunkStage | 'saved') => void,
-) {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text) as unknown
-  } catch {
-    setNotice('That file is not valid JSON.')
-    return
-  }
-  const record = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null
-  if (!record || record.kind !== GROOVE_FILE_KIND) {
-    setNotice('That file is not a Fretwise funk groove.')
-    return
-  }
-  const raw = Array.isArray(record.grooves) ? record.grooves : record.groove ? [record.groove] : []
-  const grooves = raw.flatMap((item) => {
-    const groove = normalizeGroove(item)
-    if (!groove) return []
-    return [{ ...groove, id: `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`, custom: true }]
-  })
-  if (!grooves.length) {
-    setNotice('No grooves were found in that file.')
-    return
-  }
-  setStore((current) => ({
-    ...current,
-    custom: [...grooves, ...current.custom].slice(0, 40),
-    settings: { ...current.settings, activeId: grooves[0].id, loopStart: 0, loopEnd: Math.max(0, grooves[0].bars.length - 1) },
-  }))
-  setStage('saved')
-  setNotice(`Imported ${grooves.length} groove${grooves.length === 1 ? '' : 's'}.`)
-}
-
-function clampLevel(value: number): GenerateOptions['difficulty'] {
-  const level = Math.min(5, Math.max(1, Math.round(value) || 1))
-  return level as GenerateOptions['difficulty']
 }

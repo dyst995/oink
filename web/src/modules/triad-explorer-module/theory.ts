@@ -1,24 +1,21 @@
-import { mod12, parseKey, type ParsedKey } from '../fretboard-module/theory.ts'
+import {
+  GUITAR_STRINGS,
+  guitarString,
+  mod12,
+  parseKey,
+  pitchClassAt,
+  spellFromRoot,
+} from '../../theory/pitch.ts'
 
-const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
-const LETTER_PITCH = [0, 2, 4, 5, 7, 9, 11] as const
-
-/** Standard tuning MIDI pitches, low E → high e. */
-export const OPEN_MIDI = [40, 45, 50, 55, 59, 64] as const
+export { GUITAR_STRINGS }
+export { OPEN_MIDI } from '../../theory/pitch.ts'
 
 export const MAX_FRET = 24
 
 /** Frets shown on the whole-neck overview (0 = open). */
 export const NECK_FRET_COUNT = 22
 
-export const NECK_STRINGS = [
-  { number: 1, label: 'e', openMidi: 64 },
-  { number: 2, label: 'B', openMidi: 59 },
-  { number: 3, label: 'G', openMidi: 55 },
-  { number: 4, label: 'D', openMidi: 50 },
-  { number: 5, label: 'A', openMidi: 45 },
-  { number: 6, label: 'E', openMidi: 40 },
-] as const
+export const NECK_STRINGS = GUITAR_STRINGS
 
 export type NeckNote = {
   stringNumber: number
@@ -201,25 +198,6 @@ export const INVERSION_META: Record<
   },
 }
 
-function accidentalGlyph(amount: number): string {
-  if (amount === 0) return ''
-  if (amount > 0) return '♯'.repeat(amount)
-  return '♭'.repeat(-amount)
-}
-
-function mod7(value: number): number {
-  return ((value % 7) + 7) % 7
-}
-
-function spellFromRoot(root: ParsedKey, degree: number, semitones: number): string {
-  const letterIndex = mod7(root.letterIndex + ((degree - 1) % 7))
-  const letter = LETTERS[letterIndex]
-  let diff = mod12(root.pitchClass + semitones) - LETTER_PITCH[letterIndex]
-  if (diff > 6) diff -= 12
-  if (diff < -6) diff += 12
-  return letter + accidentalGlyph(diff)
-}
-
 const DEGREE_NUMBER: Record<string, number> = {
   '1': 1,
   '3': 3,
@@ -260,7 +238,7 @@ export function roleWord(role: ChordDegreeRole): string {
 }
 
 function openMidiForString(stringNumber: number): number {
-  return OPEN_MIDI[6 - stringNumber]
+  return guitarString(stringNumber).openMidi
 }
 
 function fretsForPitchClass(openMidi: number, pitchClass: number): number[] {
@@ -391,7 +369,7 @@ export function neckNotesForTriad(tones: readonly TriadTone[]): NeckNote[] {
 
   for (const string of NECK_STRINGS) {
     for (let fret = 0; fret <= NECK_FRET_COUNT; fret += 1) {
-      const tone = byPitch.get(mod12(string.openMidi + fret))
+      const tone = byPitch.get(pitchClassAt(string.openPitchClass, fret))
       if (!tone) continue
       notes.push({
         stringNumber: string.number,

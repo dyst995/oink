@@ -26,7 +26,8 @@ Keep this short. Architecture lives in `ARCHITECTURE.md`. Interface values live 
 
 ## Domain
 
-- Reuse `fretboard-module/theory.ts` for pitch class, formulas, and standard note lookup.
+- Reuse `web/src/theory/pitch.ts` for pitch class, spelling, and standard guitar strings.
+- Reuse `fretboard-module/theory.ts` for formula parsing and scale/chord lookup.
 - Reuse `Fretboard.tsx` for neck display unless the existing board cannot show the required shape.
 - Reuse the rhythm engine for transport, tempo maps, and click playback.
 - New modules should add their own theory file only for rules the shared engines do not already cover.

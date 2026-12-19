@@ -1,6 +1,28 @@
-const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
+import {
+  LETTER_PITCH,
+  LETTERS,
+  accidentalGlyph,
+  mod7,
+  mod12,
+  type ParsedKey,
+} from '../../theory/pitch.ts'
 
-const LETTER_PITCH = [0, 2, 4, 5, 7, 9, 11]
+export {
+  GUITAR_STRINGS,
+  LETTER_PITCH,
+  LETTERS,
+  OPEN_MIDI,
+  accidentalGlyph,
+  guitarString,
+  midiAt,
+  mod12,
+  mod7,
+  parseKey,
+  pitchClassAt,
+  spellFromRoot,
+  type GuitarString,
+  type ParsedKey,
+} from '../../theory/pitch.ts'
 
 /** Semitones above the root for an unaltered scale degree (1–13). */
 const MAJOR_SEMITONES: Record<number, number> = {
@@ -100,25 +122,9 @@ export type FormulaTone = {
   intervalShort: string
 }
 
-export type ParsedKey = {
-  name: string
-  letter: (typeof LETTERS)[number]
-  letterIndex: number
-  accidental: number
-  pitchClass: number
-}
-
 export type ParsedFormula = {
   kind: FormulaKind
   tones: FormulaTone[]
-}
-
-export type GuitarString = {
-  id: string
-  label: string
-  /** Display string number: 1 = high e, 6 = low E */
-  number: number
-  openPitchClass: number
 }
 
 export type PatternCategory =
@@ -231,33 +237,15 @@ export const FORMULA_PRESETS: readonly FormulaPreset[] = [
   },
 ] as const
 
-/** High string first, the view looking down at a guitar in standard tuning. */
-export const GUITAR_STRINGS: readonly GuitarString[] = [
-  { id: '1', label: 'e', number: 1, openPitchClass: 4 },
-  { id: '2', label: 'B', number: 2, openPitchClass: 11 },
-  { id: '3', label: 'G', number: 3, openPitchClass: 7 },
-  { id: '4', label: 'D', number: 4, openPitchClass: 2 },
-  { id: '5', label: 'A', number: 5, openPitchClass: 9 },
-  { id: '6', label: 'E', number: 6, openPitchClass: 4 },
-]
-
 /** Frets shown on the explorer neck (0 = open). Extended past 12 so wrapping shapes stay continuous. */
 export const FRET_COUNT = 15
 
-const SINGLE_INLAY_FRETS = [3, 5, 7, 9, 15] as const
+const SINGLE_INLAY_FRETS = [3, 5, 7, 9, 15, 17, 19, 21] as const
 
 export const INLAY_FRETS = {
   single: SINGLE_INLAY_FRETS,
   double: 12,
 } as const
-
-export function mod12(value: number): number {
-  return ((value % 12) + 12) % 12
-}
-
-export function pitchClassAt(openPitchClass: number, fret: number): number {
-  return mod12(openPitchClass + fret)
-}
 
 export function intervalName(semitones: number): string {
   return INTERVAL_NAMES[mod12(semitones)]
@@ -274,42 +262,6 @@ export function toneRole(degreeLabel: string, isRoot: boolean): ToneRole {
   if (/^(bb|##|b|#)?5$/.test(normalized)) return 'fifth'
   if (/^(bb|##|b|#)?7$/.test(normalized)) return 'seventh'
   return 'other'
-}
-
-function accidentalGlyph(amount: number): string {
-  if (amount === 0) return ''
-  if (amount > 0) return '♯'.repeat(amount)
-  return '♭'.repeat(-amount)
-}
-
-export function parseKey(input: string): ParsedKey {
-  const normalized = input.trim().replace(/♭/g, 'b').replace(/♯/g, '#')
-  const match = normalized.match(/^([A-Ga-g])(bb|##|b|#)?$/)
-  if (!match) {
-    throw new Error('Use a key like C, F#, or Bb.')
-  }
-
-  const letter = match[1].toUpperCase() as ParsedKey['letter']
-  const accidentalToken = match[2] ?? ''
-  const accidental =
-    accidentalToken === 'bb'
-      ? -2
-      : accidentalToken === 'b'
-        ? -1
-        : accidentalToken === '#'
-          ? 1
-          : accidentalToken === '##'
-            ? 2
-            : 0
-  const letterIndex = LETTERS.indexOf(letter)
-
-  return {
-    name: letter + accidentalGlyph(accidental),
-    letter,
-    letterIndex,
-    accidental,
-    pitchClass: mod12(LETTER_PITCH[letterIndex] + accidental),
-  }
 }
 
 export function normalizeFormula(input: string): string {
@@ -343,10 +295,6 @@ function spell(root: ParsedKey, degree: number, semitones: number): string {
   if (diff > 6) diff -= 12
   if (diff < -6) diff += 12
   return letter + accidentalGlyph(diff)
-}
-
-function mod7(value: number): number {
-  return ((value % 7) + 7) % 7
 }
 
 function enrichTone(tone: Omit<FormulaTone, 'role' | 'intervalName' | 'intervalShort'>): FormulaTone {

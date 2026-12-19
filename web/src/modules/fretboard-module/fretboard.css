@@ -1,4 +1,5 @@
-.fretboard-module {
+.fretboard-module,
+.board-scroll {
   --label-w: 40px;
   --open-w: 52px;
   --fret-count: 15;
@@ -13,6 +14,9 @@
   --note-other: #d9cfc0;
   --note-ink: #1c120c;
   --note-size: clamp(28px, 2.4vw, 36px);
+}
+
+.fretboard-module {
 
   box-sizing: border-box;
   display: flex;
@@ -351,6 +355,27 @@
   padding-top: calc(var(--board-pad) + 4px);
 }
 
+.fretboard.is-windowed {
+  min-width: calc(var(--label-w) + var(--fret-count) * var(--fret-min));
+}
+
+.fretboard.is-windowed .fret-numbers {
+  grid-template-columns: var(--label-w) repeat(var(--fret-count), minmax(var(--fret-min), 1fr));
+}
+
+.fretboard.is-windowed .string-row {
+  grid-template-columns: repeat(var(--fret-count), minmax(var(--fret-min), 1fr));
+}
+
+.fretboard.is-compact .inlay {
+  top: calc(var(--board-pad) + 1.5 * var(--row-h));
+}
+
+.fretboard.is-compact .inlay-high,
+.fretboard.is-compact .inlay-low {
+  display: none;
+}
+
 .fret-numbers {
   display: grid;
   grid-template-columns: var(--label-w) var(--open-w) repeat(var(--fret-count), minmax(var(--fret-min), 1fr));
@@ -539,6 +564,30 @@
   font-size: 0.78em;
   font-weight: 650;
   opacity: 0.82;
+}
+
+.note.is-bass {
+  outline: 2px solid #f4ebdf;
+  outline-offset: 2px;
+}
+
+.region-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.neck-region {
+  position: absolute;
+  top: var(--region-top);
+  left: var(--region-left);
+  width: var(--region-width);
+  height: var(--region-height);
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .note-root,
@@ -1040,13 +1089,17 @@
 }
 
 @media (max-width: 720px) {
-  .fretboard-module {
+  .fretboard-module,
+  .board-scroll {
     --label-w: 30px;
     --open-w: 44px;
     --fret-min: 48px;
     --row-h: 44px;
     --board-pad: 12px;
     --note-size: 28px;
+  }
+
+  .fretboard-module {
     gap: 16px;
     padding: 16px 12px 36px;
   }

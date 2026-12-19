@@ -8,6 +8,7 @@ import {
   type StringSetId,
   type TriadQualityId,
 } from './theory.ts'
+import '../fretboard-module/fretboard.css'
 import './triad-explorer.css'
 
 type QualityFilter = 'all' | TriadQualityId

@@ -9,8 +9,6 @@ import {
   type GuitarString,
 } from './theory.ts'
 import {
-  fretColumnLeft,
-  fretColumnWidth,
   shapeRegions,
   shapesContainingFret,
   type ScaleShape,
@@ -18,12 +16,29 @@ import {
 import type { FocusMode, LabelMode } from './FretboardControls.tsx'
 import type { SelectedNote } from './NoteInspector.tsx'
 
-const STRING_GAUGES = [1, 1.5, 2, 2.4, 2.8, 3.4]
+const STRING_GAUGE_BY_NUMBER: Record<number, number> = {
+  1: 1,
+  2: 1.5,
+  3: 2,
+  4: 2.4,
+  5: 2.8,
+  6: 3.4,
+}
 
 export type FretMarker = {
   stringId: string
   fret: number
   kind: 'ask' | 'correct' | 'wrong'
+}
+
+export type FretRegion = {
+  id: string
+  fromFret: number
+  toFret: number
+  fromStringNumber: number
+  toStringNumber: number
+  className?: string
+  title?: string
 }
 
 type FretboardProps = {
@@ -55,10 +70,45 @@ type FretboardProps = {
   visibleNotes?: ReadonlySet<string> | null
   /** Show the note name and the degree together. */
   dualLabel?: boolean
+  /** First fret shown. Defaults to 0. */
+  fretStart?: number
+  /** Last fret shown. Defaults to the explorer neck length. */
+  fretEnd?: number
+  /** Overlay boxes, used for triad inversion outlines. */
+  regions?: readonly FretRegion[]
+  /** `stringId:fret` of the bass note, drawn with an outline. */
+  bassKey?: string | null
 }
 
-function inlayLeft(fret: number): string {
-  return `calc(var(--open-w) + (100% - var(--open-w)) * ${(fret - 0.5) / FRET_COUNT})`
+function inlayLeft(fret: number, fretStart: number, fretEnd: number, hasOpen: boolean): string {
+  const fretCount = hasOpen ? fretEnd : fretEnd - fretStart + 1
+  if (hasOpen) {
+    return `calc(var(--open-w) + (100% - var(--open-w)) * ${(fret - 0.5) / fretCount})`
+  }
+  return `calc(100% * ${(fret - fretStart + 0.5) / fretCount})`
+}
+
+function columnLeft(fret: number, fretStart: number, fretEnd: number, hasOpen: boolean): string {
+  const fretCount = hasOpen ? fretEnd : fretEnd - fretStart + 1
+  if (hasOpen) {
+    if (fret <= 0) return '0px'
+    return `calc(var(--open-w) + (100% - var(--open-w)) * ${(fret - 1) / fretCount})`
+  }
+  return `calc(100% * ${(fret - fretStart) / fretCount})`
+}
+
+function columnWidth(from: number, to: number, fretStart: number, fretEnd: number, hasOpen: boolean): string {
+  const fretCount = hasOpen ? fretEnd : fretEnd - fretStart + 1
+  if (hasOpen) {
+    if (from <= 0) {
+      if (to <= 0) return 'var(--open-w)'
+      return `calc(var(--open-w) + (100% - var(--open-w)) * ${to} / ${fretCount})`
+    }
+    const count = to - from + 1
+    return `calc((100% - var(--open-w)) * ${count} / ${fretCount})`
+  }
+  const count = to - from + 1
+  return `calc(100% * ${count} / ${fretCount})`
 }
 
 function labelFor(tone: FormulaTone, labelMode: LabelMode): string {
@@ -109,17 +159,34 @@ export function Fretboard({
   strings = GUITAR_STRINGS,
   visibleNotes = null,
   dualLabel = false,
+  fretStart = 0,
+  fretEnd = FRET_COUNT,
+  regions = [],
+  bassKey = null,
 }: FretboardProps) {
   const toneByPitchClass = new Map(tones.map((tone) => [tone.pitchClass, tone]))
-  const frets = Array.from({ length: FRET_COUNT + 1 }, (_, fret) => fret)
+  const start = Math.max(0, Math.min(fretStart, fretEnd))
+  const end = Math.max(start, fretEnd)
+  const hasOpen = start === 0
+  const fretCount = hasOpen ? end : end - start + 1
+  const frets = Array.from({ length: end - start + 1 }, (_, index) => start + index)
   const markerMap = new Map(markers?.map((marker) => [`${marker.stringId}:${marker.fret}`, marker.kind]))
+  const compact = strings.length < 6
+  const stringIndex = new Map(strings.map((string, index) => [string.number, index]))
 
   return (
     <div className="board-scroll">
       <div
-        className={['fretboard', showShapes ? 'has-shapes' : '', interactive ? '' : 'is-static']
+        className={[
+          'fretboard',
+          showShapes ? 'has-shapes' : '',
+          interactive ? '' : 'is-static',
+          hasOpen ? '' : 'is-windowed',
+          compact ? 'is-compact' : '',
+        ]
           .filter(Boolean)
           .join(' ')}
+        style={{ '--fret-count': fretCount } as CSSProperties}
         role="group"
         aria-label="Guitar fretboard"
       >
@@ -148,14 +215,20 @@ export function Fretboard({
 
           <div className="neck">
             <div className="inlays" aria-hidden="true">
-              {INLAY_FRETS.single.map((fret) => (
-                <span key={fret} className="inlay" style={{ left: inlayLeft(fret) }} />
-              ))}
-              <span
-                className="inlay inlay-high"
-                style={{ left: inlayLeft(INLAY_FRETS.double) }}
-              />
-              <span className="inlay inlay-low" style={{ left: inlayLeft(INLAY_FRETS.double) }} />
+              {INLAY_FRETS.single
+                .filter((fret) => fret >= Math.max(1, start) && fret <= end)
+                .map((fret) => (
+                  <span key={fret} className="inlay" style={{ left: inlayLeft(fret, start, end, hasOpen) }} />
+                ))}
+              {INLAY_FRETS.double >= Math.max(1, start) && INLAY_FRETS.double <= end ? (
+                <>
+                  <span
+                    className="inlay inlay-high"
+                    style={{ left: inlayLeft(INLAY_FRETS.double, start, end, hasOpen) }}
+                  />
+                  <span className="inlay inlay-low" style={{ left: inlayLeft(INLAY_FRETS.double, start, end, hasOpen) }} />
+                </>
+              ) : null}
             </div>
 
             {showShapes ? (
@@ -167,8 +240,8 @@ export function Fretboard({
                       className={`shape-box shape-box-${shape.id}`}
                       style={
                         {
-                          '--shape-left': fretColumnLeft(region.from),
-                          '--shape-width': fretColumnWidth(region.from, region.to),
+                          '--shape-left': columnLeft(region.from, start, end, hasOpen),
+                          '--shape-width': columnWidth(region.from, region.to, start, end, hasOpen),
                         } as CSSProperties
                       }
                       data-shape={shape.id}
@@ -189,12 +262,42 @@ export function Fretboard({
               </div>
             ) : null}
 
-            {strings.map((string, index) => (
+            {regions.length > 0 ? (
+              <div className="region-overlays" aria-hidden="true">
+                {regions.map((region) => {
+                  const fromIndex = stringIndex.get(region.fromStringNumber)
+                  const toIndex = stringIndex.get(region.toStringNumber)
+                  if (fromIndex == null || toIndex == null) return null
+                  const topIndex = Math.min(fromIndex, toIndex)
+                  const bottomIndex = Math.max(fromIndex, toIndex)
+                  const fromFret = Math.max(region.fromFret, start)
+                  const toFret = Math.min(region.toFret, end)
+                  if (toFret < fromFret) return null
+                  return (
+                    <div
+                      key={region.id}
+                      className={['neck-region', region.className].filter(Boolean).join(' ')}
+                      title={region.title}
+                      style={
+                        {
+                          '--region-left': columnLeft(fromFret, start, end, hasOpen),
+                          '--region-width': columnWidth(fromFret, toFret, start, end, hasOpen),
+                          '--region-top': `calc(var(--board-pad) + ${topIndex} * var(--row-h))`,
+                          '--region-height': `calc(${bottomIndex - topIndex + 1} * var(--row-h))`,
+                        } as CSSProperties
+                      }
+                    />
+                  )
+                })}
+              </div>
+            ) : null}
+
+            {strings.map((string) => (
               <div
                 className={inactiveStringIds?.has(string.id) ? 'string-row is-inactive' : 'string-row'}
                 key={string.id}
               >
-                <div className="string-line" style={{ height: STRING_GAUGES[index] }} />
+                <div className="string-line" style={{ height: STRING_GAUGE_BY_NUMBER[string.number] ?? 2 }} />
                 {frets.map((fret) => {
                   const pitchClass = pitchClassAt(string.openPitchClass, fret)
                   const tone = toneByPitchClass.get(pitchClass) ?? null
@@ -216,6 +319,7 @@ export function Fretboard({
                   const fretInactive = Boolean(inactiveFrets?.has(fret) || inactiveStringIds?.has(string.id))
                   const canClick = interactive && !fretInactive
                   const markerClass = markerKind ? `is-${markerKind}` : ''
+                  const isBass = bassKey === `${string.id}:${fret}`
                   function selectHere() {
                     onSelect({
                       string,
@@ -243,6 +347,7 @@ export function Fretboard({
                             inPair ? 'is-pair' : '',
                             secondary ? 'is-secondary' : '',
                             isSelected ? 'is-selected' : '',
+                            isBass ? 'is-bass' : '',
                             !showLabels ? 'is-unlabeled' : '',
                             markerClass,
                           ]
@@ -255,7 +360,7 @@ export function Fretboard({
                           data-pair={pairNotes ? (inPair ? 'true' : 'false') : undefined}
                           aria-pressed={isSelected}
                           tabIndex={canClick ? 0 : -1}
-                          aria-label={`${string.label} string, fret ${fret}, ${tone.degreeLabel}, ${tone.name}, ${tone.intervalName}${inPair ? ', highlighted thirds pair' : ''}${containing.length ? `, shapes ${containing.map((s) => s.id).join(', ')}` : ''}`}
+                          aria-label={`${string.label} string, fret ${fret}, ${tone.degreeLabel}, ${tone.name}, ${tone.intervalName}${inPair ? ', highlighted thirds pair' : ''}${isBass ? ', bass' : ''}${containing.length ? `, shapes ${containing.map((s) => s.id).join(', ')}` : ''}`}
                           onClick={canClick ? selectHere : undefined}
                         >
                           {showLabels ? (

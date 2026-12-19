@@ -105,16 +105,21 @@
   border: 1px solid rgba(15, 23, 36, 0.2);
 }
 
+.triad-board-shared .board-scroll {
+  border: 0;
+  background: transparent;
+}
+
 .triad-legend-swatch.triad-dot-root {
-  background: var(--triad-root);
+  background: #e8b23a;
 }
 
 .triad-legend-swatch.triad-dot-third {
-  background: var(--triad-third);
+  background: #5fbfb0;
 }
 
 .triad-legend-swatch.triad-dot-fifth {
-  background: var(--triad-fifth);
+  background: #f3ebe0;
 }
 
 .triad-legend-bass::before {
@@ -538,16 +543,19 @@
   box-sizing: border-box;
 }
 
+.triad-neck .neck-region.triad-outline-root,
 .triad-outline-root {
   color: #4ade80;
   border-color: #4ade80;
 }
 
+.triad-neck .neck-region.triad-outline-first,
 .triad-outline-first {
   color: #22d3ee;
   border-color: #22d3ee;
 }
 
+.triad-neck .neck-region.triad-outline-second,
 .triad-outline-second {
   color: #a3e635;
   border-color: #a3e635;
