@@ -30,7 +30,7 @@ import {
 import { median, summarize } from '../theory/stats.ts'
 import { detectPitch, rmsLevel, synthesize } from '../audio/detect.ts'
 import { normalizeStore } from '../storage.ts'
-import { chordMidi, intervalIdFromSemitones, intervalSemitones, makeChordQuestion, makeIntervalQuestion, makeProgressionQuestion, progressionChords, progressionMidi, scaleMidi } from '../theory/harmonyDrills.ts'
+import { chordMidi, intervalIdFromSemitones, intervalSemitones, makeChordQuestion, makeDictationQuestion, makeIntervalQuestion, makeProgressionQuestion, progressionChords, progressionMidi, scaleMidi } from '../theory/harmonyDrills.ts'
 
 let checks = 0
 function check(name, fn) {
@@ -249,6 +249,15 @@ check('interval and chord answer keys', () => {
   assert.equal(interval.midi[1] - interval.midi[0], intervalSemitones(interval.answer))
   const chord = makeChordQuestion(() => 0, 60, false)
   assert.equal(chord.answer, 'major')
+})
+
+check('dictation uses major-scale degrees', () => {
+  const question = makeDictationQuestion(() => 0, 60, 4)
+  const degrees = question.answer.split('-').map(Number)
+  const major = [0, 2, 4, 5, 7, 9, 11, 12]
+  assert.equal(degrees.length, 4)
+  assert.ok(degrees.every((degree) => degree >= 1 && degree <= 8))
+  assert.deepEqual(question.midi, degrees.map((degree) => 60 + (major[degree - 1] ?? 0)))
 })
 
 console.log(`Ear checks passed (${checks})`)
