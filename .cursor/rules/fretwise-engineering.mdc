@@ -1,0 +1,16 @@
+---
+description: Fretwise engineering standards and required project docs
+alwaysApply: true
+---
+
+# Fretwise engineering
+
+Before substantial work, read `ARCHITECTURE.md` and `ENGINEERING.md`. Before UI work, also read `DESIGN.md`.
+
+- Keep musical calculations in TypeScript domain files, not in JSX.
+- Reuse `web/src/modules/fretboard-module/theory.ts`, `Fretboard.tsx`, and the rhythm engine before adding parallel implementations.
+- Do not rename `unfret-*` storage keys.
+- Do not use `any`. Parse stored data from `unknown`.
+- Do not add dependencies for small helpers.
+- Verify with typecheck, lint, the relevant `validate:*` script, and a browser check when UI changed.
+- Do not claim a change works without running those checks.
