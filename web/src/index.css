@@ -14,7 +14,7 @@
   --bg-soft: light-dark(#f5f7f8, #202830);
   --text: light-dark(#17212b, #e8edf2);
   --text-h: light-dark(#17212b, #e8edf2);
-  --text-muted: light-dark(#64748b, #98a5b3);
+  --text-muted: light-dark(#526070, #98a5b3);
   --border: light-dark(#dde3e8, #303a44);
   --border-strong: light-dark(#c5ced6, #44515d);
   --accent: light-dark(#0f766e, #2dd4bf);
@@ -38,6 +38,13 @@
   --practice-w: 340px;
   --reader-w: 720px;
   --focus: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --motion-fast: 120ms;
 
   color-scheme: light dark;
   font-family: var(--font-sans);

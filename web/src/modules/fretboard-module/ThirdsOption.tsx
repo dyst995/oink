@@ -42,14 +42,7 @@ export function ThirdsOption({
           Show thirds
         </button>
       </div>
-      {available ? (
-        <p className="fx-hint">
-          Each pair skips one scale note. Choose a pair to highlight those two notes. The rest of
-          the scale stays on the neck.
-        </p>
-      ) : (
-        <p className="fx-hint">Choose a scale with at least three notes to see thirds.</p>
-      )}
+      {available ? null : <p className="fx-hint">Choose a scale with at least three notes to see thirds.</p>}
 
       {showPairs ? (
         <div className="fx-thirds">

@@ -10,6 +10,11 @@ export type SkillId =
   | 'relative'
   | 'detect'
   | 'microphone'
+  | 'interval'
+  | 'chord'
+  | 'scale'
+  | 'progression'
+  | 'dictation'
 
 export type Trial = {
   at: string

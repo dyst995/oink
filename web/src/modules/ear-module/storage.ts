@@ -118,7 +118,7 @@ function normalizeSettings(value: unknown): EarSettings {
   }
 }
 
-const SKILLS: SkillId[] = ['higher-lower', 'same-different', 'sharp-flat', 'beats', 'match', 'memory', 'relative', 'detect', 'microphone']
+const SKILLS: SkillId[] = ['higher-lower', 'same-different', 'sharp-flat', 'beats', 'match', 'memory', 'relative', 'detect', 'microphone', 'interval', 'chord', 'scale', 'progression', 'dictation']
 
 function normalizeTrial(value: unknown): Trial | null {
   const record = isRecord(value) ? value : null

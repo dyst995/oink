@@ -240,7 +240,14 @@ export class MetronomeEngine {
     if (!this.ctx) {
       this.ctx = new AudioContext()
       this.master = this.ctx.createGain()
-      this.master.connect(this.ctx.destination)
+      const compressor = this.ctx.createDynamicsCompressor()
+      compressor.threshold.value = -16
+      compressor.knee.value = 8
+      compressor.ratio.value = 3
+      compressor.attack.value = 0.003
+      compressor.release.value = 0.12
+      this.master.connect(compressor)
+      compressor.connect(this.ctx.destination)
       this.noise = createNoiseBuffer(this.ctx)
     }
     return this.ctx

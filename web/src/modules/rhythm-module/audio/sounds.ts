@@ -43,8 +43,8 @@ export function scheduleClick(
   if (mix.click === 'woodblock') return woodblock(ctx, destination, noise, when, amount)
   if (mix.click === 'cowbell') return cowbell(ctx, destination, when, amount, voice === 'accent')
   if (mix.click === 'beep') return tone(ctx, destination, when, amount, voice === 'accent' ? 1320 : voice === 'subdivision' ? 880 : 988, 'square', 0.07)
-  const frequency = voice === 'accent' ? 2100 : voice === 'subdivision' ? 1350 : 1680
-  return tone(ctx, destination, when, amount, frequency, 'sine', voice === 'subdivision' ? 0.03 : 0.045)
+  const frequency = voice === 'accent' ? 1480 : voice === 'subdivision' ? 980 : 1180
+  return tone(ctx, destination, when, amount * 0.82, frequency, 'sine', voice === 'subdivision' ? 0.028 : 0.04)
 }
 
 function voiceGain(voice: Voice, mix: Mix): number {
@@ -82,7 +82,8 @@ function tone(
   const gain = ctx.createGain()
   osc.type = type
   osc.frequency.setValueAtTime(frequency, when)
-  gain.gain.setValueAtTime(amount, when)
+  gain.gain.setValueAtTime(0.0001, when)
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, amount), when + 0.003)
   gain.gain.exponentialRampToValueAtTime(0.001, when + decay)
   osc.connect(gain)
   gain.connect(destination)
@@ -160,11 +161,11 @@ function chordStab(
   decay: number,
   accent: boolean,
 ): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
-  const frequencies = accent ? [196, 294, 370] : [174.6, 261.6, 311.1]
-  const notes = frequencies.map((frequency, index) =>
-    tone(ctx, destination, when, amount * (index === 0 ? 0.7 : 0.38), frequency, 'triangle', decay),
+  const frequencies = accent ? [196, 247, 294, 370] : [174.6, 220, 261.6, 329.6]
+  const notes = frequencies.flatMap((frequency, index) =>
+    guitarStab(ctx, destination, when + index * 0.008, amount * (index === 0 ? 0.62 : 0.34), frequency, decay),
   )
-  return [...notes.flat(), ...noiseClick(ctx, destination, noise, when, amount * 0.18, 0.02, accent ? 900 : 700)]
+  return [...notes, ...noiseClick(ctx, destination, noise, when, amount * 0.12, 0.018, accent ? 1100 : 860)]
 }
 
 function chuck(
@@ -191,6 +192,36 @@ function chuck(
   source.start(when)
   source.stop(when + decay + 0.02)
   return [{ source, gain, end: when + decay + 0.02 }]
+}
+
+function guitarStab(
+  ctx: AudioContext,
+  destination: AudioNode,
+  when: number,
+  amount: number,
+  frequency: number,
+  decay: number,
+): { source: AudioScheduledSourceNode; gain: GainNode; end: number }[] {
+  const partials = [1, 0.42, 0.2]
+  return partials.flatMap((partial, index) => {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    const filter = ctx.createBiquadFilter()
+    const length = decay * (index === 0 ? 1 : 0.7)
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(frequency * (index + 1), when)
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(Math.min(4200, frequency * 12), when)
+    gain.gain.setValueAtTime(0.0001, when)
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, amount * partial), when + 0.005)
+    gain.gain.exponentialRampToValueAtTime(0.001, when + length)
+    osc.connect(filter)
+    filter.connect(gain)
+    gain.connect(destination)
+    osc.start(when)
+    osc.stop(when + length + 0.02)
+    return [{ source: osc, gain, end: when + length + 0.02 }]
+  })
 }
 
 function pluck(

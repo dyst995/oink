@@ -1,13 +1,13 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import { useLaunchConfig } from '../../practice/useLaunchConfig.ts'
 import { useTransport } from './MetronomeContext.tsx'
 import { usePracticeControls } from './usePracticeControls.ts'
 import { useRhythmKeys } from './useRhythmKeys.ts'
 import { getMetronomeEngine } from './audio/engine.ts'
 import {
   beatTicks,
-  beatUnitLabel,
   beatsPerBar,
-  meterLabel,
+  clampBpm,
   signatureError,
   slotTicks,
   SUBDIVISION_PARTS,
@@ -31,8 +31,14 @@ import { MetronomeMeter } from './MetronomeMeter.tsx'
 import { SoundGapTempo } from './MetronomeSound.tsx'
 
 export function MetronomePanel() {
+  const launch = useLaunchConfig()
   const practice = usePracticeControls()
   const { settings, update, read, playing, start, stop, tapTempo, changeBpm } = practice
+
+  useEffect(() => {
+    if (!launch.bpm) return
+    update({ bpm: clampBpm(Number(launch.bpm)) })
+  }, [launch.bpm])
   const [calibrating, setCalibrating] = useState(false)
   const [calibrationNote, setCalibrationNote] = useState('')
   const calibrationTaps = useRef<number[]>([])
@@ -135,15 +141,14 @@ export function MetronomePanel() {
   return (
     <div className="rh-panel">
       <div className="rh-transport">
-        <BpmControl bpm={settings.bpm} onChange={(bpm) => update({ bpm })} onNudge={changeBpm} onTap={tapTempo} />
         <div className="rh-actions">
-          <button type="button" className="rh-btn rh-btn-primary" onClick={() => (playing ? stop() : play())}>
+          <button type="button" className="rh-btn rh-btn-primary ui-btn ui-btn-primary" onClick={() => (playing ? stop() : play())}>
             {playing ? 'Stop' : 'Start'}
           </button>
-          <button type="button" className="rh-btn" onClick={() => play()}>Restart</button>
+          <button type="button" className="rh-btn ui-btn" onClick={() => play()}>Restart</button>
         </div>
+        <BpmControl bpm={settings.bpm} onChange={(bpm) => update({ bpm })} onNudge={changeBpm} onTap={tapTempo} />
       </div>
-      <p className="rh-help">BPM is the {beatUnitLabel(settings.signature)}. {meterLabel(settings.signature)} has {beatsPerBar(settings.signature)} beats in a bar.</p>
 
       <LiveMetronome
         parts={liveParts}

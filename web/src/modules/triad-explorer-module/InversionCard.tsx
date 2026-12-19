@@ -1,3 +1,4 @@
+import { HearButton } from '../../ui/HearButton.tsx'
 import { TriadBoard } from './TriadBoard.tsx'
 import {
   FINGER_NAMES,
@@ -78,6 +79,7 @@ export function InversionCard({
             </span>
           </p>
           <FingeringRow frets={voicing.frets} stringLabels={stringSet.openLabels} />
+          <HearButton midis={voicing.notes.map((note) => note.midi)} together label="Hear inversion" />
         </>
       ) : (
         <p className="triad-empty">No close voicing on this string set within frets 0–24.</p>

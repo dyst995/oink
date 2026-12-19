@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useLaunchConfig } from '../../practice/useLaunchConfig.ts'
 import { CompactMetronome } from '../rhythm-module/index.ts'
+import { characteristicNote } from '../../theory/harmony.ts'
+import { HearButton } from '../../ui/HearButton.tsx'
 import { FlashcardTrainer } from './trainer/FlashcardTrainer.tsx'
 import { FormulaEditor } from './FormulaEditor.tsx'
 import { Fretboard } from './Fretboard.tsx'
@@ -36,8 +39,9 @@ function thirdsDetail(pitchClass: number | undefined, pair: ThirdPair | null): s
 }
 
 export function FretboardModule() {
-  const [keyId, setKeyId] = useState(DEFAULT_KEY)
-  const [formula, setFormula] = useState(DEFAULT_FORMULA)
+  const launch = useLaunchConfig()
+  const [keyId, setKeyId] = useState(launch.key ?? DEFAULT_KEY)
+  const [formula, setFormula] = useState(launch.formula ?? DEFAULT_FORMULA)
   const [formulaKind, setFormulaKind] = useState<FormulaKind>('degrees')
   const [formulaOpen, setFormulaOpen] = useState(false)
   const [labelMode, setLabelMode] = useState<LabelMode>('notes')
@@ -78,16 +82,19 @@ export function FretboardModule() {
       null
     )
   }, [showThirds, selectedPairId, thirdPairs])
+  const pattern = findPresetByFormula(formula)
+  const characteristic = characteristicNote(pattern?.id, tones)
   const pairNotes = useMemo(() => {
-    if (!selectedPair) return null
-    return new Set([selectedPair.from.pitchClass, selectedPair.to.pitchClass])
-  }, [selectedPair])
+    if (selectedPair) return new Set([selectedPair.from.pitchClass, selectedPair.to.pitchClass])
+    if (!characteristic) return null
+    const tone = tones.find((item) => item.degreeLabel === characteristic.degreeLabel)
+    return tone ? new Set([tone.pitchClass]) : null
+  }, [selectedPair, characteristic, tones])
   const rootPitchClass = parsed.key?.pitchClass
   const shapes = useMemo(
     () => (rootPitchClass === undefined ? [] : buildScaleShapes(rootPitchClass)),
     [rootPitchClass],
   )
-  const pattern = findPresetByFormula(formula)
   const patternLabel = pattern?.label ?? 'Custom formula'
   const activeFocusDegree = tones.some((tone) => tone.degreeLabel === focusDegree)
     ? focusDegree
@@ -115,7 +122,7 @@ export function FretboardModule() {
         <button
           type="button"
           role="tab"
-          className={view === 'explore' ? 'fx-chip is-active' : 'fx-chip'}
+          className={view === 'explore' ? 'ui-tab is-active' : 'ui-tab'}
           aria-selected={view === 'explore'}
           onClick={() => setView('explore')}
         >
@@ -124,7 +131,7 @@ export function FretboardModule() {
         <button
           type="button"
           role="tab"
-          className={view === 'practice' ? 'fx-chip is-active' : 'fx-chip'}
+          className={view === 'practice' ? 'ui-tab is-active' : 'ui-tab'}
           aria-selected={view === 'practice'}
           onClick={() => setView('practice')}
         >
@@ -136,7 +143,6 @@ export function FretboardModule() {
         <FlashcardTrainer />
       ) : (
         <>
-      <CompactMetronome />
       <section className="fx-config" aria-label="Configuration">
         <div className="fx-config-row">
           <label className="fx-field fx-root">
@@ -151,6 +157,15 @@ export function FretboardModule() {
           </label>
 
           <PatternSelector formula={formula} onSelect={handlePreset} />
+          <HearButton pitchClasses={tones.map((tone) => tone.pitchClass)} contour="up-down" label="Hear scale" />
+          <button
+            type="button"
+            className={showShapes ? 'ui-tab is-active' : 'ui-tab'}
+            aria-pressed={showShapes}
+            onClick={() => setShowShapes((value) => !value)}
+          >
+            Positions
+          </button>
         </div>
 
         <FormulaEditor
@@ -171,37 +186,6 @@ export function FretboardModule() {
             {parsed.error}
           </p>
         ) : null}
-
-        <ThirdsOption
-          enabled={showThirds}
-          available={thirdPairs.ascending.length > 0}
-          pairs={thirdPairs}
-          selectedId={showThirds ? selectedPair?.id ?? null : null}
-          onEnabledChange={setShowThirds}
-          onSelectPair={setSelectedPairId}
-        />
-
-        <FretboardControls
-          labelMode={labelMode}
-          onLabelModeChange={setLabelMode}
-          showRoots={showRoots}
-          onShowRootsChange={setShowRoots}
-          showLabels={showLabels}
-          onShowLabelsChange={setShowLabels}
-          showFretNumbers={showFretNumbers}
-          onShowFretNumbersChange={setShowFretNumbers}
-          showNonPattern={showNonPattern}
-          onShowNonPatternChange={setShowNonPattern}
-          showShapes={showShapes}
-          onShowShapesChange={setShowShapes}
-          focusMode={focusMode}
-          onFocusModeChange={setFocusMode}
-          focusDegree={activeFocusDegree}
-          onFocusDegreeChange={setFocusDegree}
-          focusInterval={activeFocusInterval}
-          onFocusIntervalChange={setFocusInterval}
-          tones={tones}
-        />
       </section>
 
       <section className="fx-stage" aria-label="Interactive fretboard">
@@ -245,6 +229,18 @@ export function FretboardModule() {
         </ul>
 
         {showShapes ? (
+          <>
+          <p className="fx-muted">
+            Neighboring positions share frets:{' '}
+            {shapes
+              .map((shape, index) => {
+                const next = shapes[(index + 1) % shapes.length]
+                const shared = shape.frets.filter((fret) => next.frets.includes(fret))
+                return shared.length ? `${shape.caged}–${next.caged} at ${shared.join(', ')}` : null
+              })
+              .filter(Boolean)
+              .join('; ')}
+          </p>
           <ul className="fx-shape-legend" aria-label="Shape box legend">
             {shapes.map((shape) => (
               <li key={shape.id} className={`fx-shape-item fx-shape-item-${shape.id}`}>
@@ -268,6 +264,7 @@ export function FretboardModule() {
               </li>
             ))}
           </ul>
+          </>
         ) : null}
 
         <NoteInspector
@@ -277,6 +274,40 @@ export function FretboardModule() {
           thirdsDetail={thirdsDetail(resolvedSelected?.pitchClass, selectedPair)}
           onClear={() => setSelected(null)}
         />
+
+        <details className="fx-display">
+          <summary>Display and metronome</summary>
+          <CompactMetronome />
+          <ThirdsOption
+            enabled={showThirds}
+            available={thirdPairs.ascending.length > 0}
+            pairs={thirdPairs}
+            selectedId={showThirds ? selectedPair?.id ?? null : null}
+            onEnabledChange={setShowThirds}
+            onSelectPair={setSelectedPairId}
+          />
+          <FretboardControls
+            labelMode={labelMode}
+            onLabelModeChange={setLabelMode}
+            showRoots={showRoots}
+            onShowRootsChange={setShowRoots}
+            showLabels={showLabels}
+            onShowLabelsChange={setShowLabels}
+            showFretNumbers={showFretNumbers}
+            onShowFretNumbersChange={setShowFretNumbers}
+            showNonPattern={showNonPattern}
+            onShowNonPatternChange={setShowNonPattern}
+            showShapes={showShapes}
+            onShowShapesChange={setShowShapes}
+            focusMode={focusMode}
+            onFocusModeChange={setFocusMode}
+            focusDegree={activeFocusDegree}
+            onFocusDegreeChange={setFocusDegree}
+            focusInterval={activeFocusInterval}
+            onFocusIntervalChange={setFocusInterval}
+            tones={tones}
+          />
+        </details>
       </section>
 
       {parsed.key && parsed.result ? (

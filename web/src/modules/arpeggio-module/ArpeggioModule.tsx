@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
+import { useLaunchConfig } from '../../practice/useLaunchConfig.ts'
+import { HearButton } from '../../ui/HearButton.tsx'
 import { Fretboard } from '../fretboard-module/Fretboard.tsx'
 import type { SelectedNote } from '../fretboard-module/NoteInspector.tsx'
 import { FRET_COUNT, parseKey } from '../fretboard-module/theory.ts'
 import { buildScaleShapes } from '../fretboard-module/shapes.ts'
 import '../fretboard-module/fretboard.css'
 import { inversionLesson, lessonFor, patternLesson } from './descriptions.ts'
+import { Lesson } from './Lesson.tsx'
 import { buildPatterns, inactiveFrets, inactiveStrings, patternKeys, STRING_SETS } from './patterns.ts'
 import { buildPracticePatterns } from './practice.ts'
 import {
@@ -23,7 +26,7 @@ import {
   type InversionId,
   type TuningId,
 } from './theory.ts'
-import { gradeChoice, gradeFret, makeQuestion, type TrainingQuestion } from './training.ts'
+import { TrainingPanel } from './TrainingPanel.tsx'
 import './arpeggio.css'
 
 type Section = 'explorer' | 'inversions' | 'practice' | 'training'
@@ -37,9 +40,12 @@ const SECTIONS: { id: Section; label: string }[] = [
 ]
 
 export function ArpeggioModule() {
+  const launch = useLaunchConfig()
   const [section, setSection] = useState<Section>('explorer')
-  const [root, setRoot] = useState('C')
-  const [qualityId, setQualityId] = useState<ArpeggioQualityId>('major7')
+  const [root, setRoot] = useState(launch.root ?? 'C')
+  const [qualityId, setQualityId] = useState<ArpeggioQualityId>(
+    ARPEGGIO_QUALITIES.some((quality) => quality.id === launch.quality) ? (launch.quality as ArpeggioQualityId) : 'major7',
+  )
   const [tuningId, setTuningId] = useState<TuningId>('standard')
   const [fretMin, setFretMin] = useState(0)
   const [fretMax, setFretMax] = useState(12)
@@ -144,6 +150,32 @@ export function ArpeggioModule() {
             </select>
           </label>
           <label>
+            <span>Position</span>
+            <select value={positionId} onChange={(event) => setPositionId(event.target.value)}>
+              <option value="all">All positions</option>
+              {buildPatterns({
+                tones,
+                quality,
+                tuning,
+                fretMin,
+                fretMax,
+                stringNumbers,
+                positionId: 'all',
+              })
+                .filter((item) => item.kind === 'position')
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
+
+      {section !== 'training' ? (
+        <div className="arp-controls" role="group" aria-label="Neck window">
+          <label>
             <span>Tuning</span>
             <select value={tuningId} onChange={(event) => setTuningId(event.target.value as TuningId)}>
               {TUNINGS.map((item) => (
@@ -198,27 +230,6 @@ export function ArpeggioModule() {
             </select>
           </label>
           <label>
-            <span>Position</span>
-            <select value={positionId} onChange={(event) => setPositionId(event.target.value)}>
-              <option value="all">All positions</option>
-              {buildPatterns({
-                tones,
-                quality,
-                tuning,
-                fretMin,
-                fretMax,
-                stringNumbers,
-                positionId: 'all',
-              })
-                .filter((item) => item.kind === 'position')
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
             <span>Labels</span>
             <select value={labelChoice} onChange={(event) => setLabelChoice(event.target.value as LabelChoice)}>
               <option value="both">Notes and degrees</option>
@@ -237,6 +248,18 @@ export function ArpeggioModule() {
               <span>{tones.map((tone) => `${tone.name} ${tone.degreeLabel}`).join(' · ')}</span>
             </p>
             {quality.alias ? <p className="arp-alias">{quality.alias} is the same chord: {quality.formula.replaceAll(' ', ' – ')}.</p> : null}
+            <HearButton
+              pitchClasses={(section === 'inversions' ? inverted : tones).map((tone) => tone.pitchClass)}
+              label={section === 'inversions' ? 'Hear inversion' : 'Hear arpeggio'}
+            />
+            {tones.find((tone) => tone.degreeLabel === '3' || tone.degreeLabel === '♭3') ? (
+              <p>
+                Characteristic tone: {tones.find((tone) => tone.degreeLabel === '3' || tone.degreeLabel === '♭3')?.name}{' '}
+                {tones.find((tone) => tone.degreeLabel === '7' || tone.degreeLabel === '♭7')
+                  ? `and ${tones.find((tone) => tone.degreeLabel === '7' || tone.degreeLabel === '♭7')?.name}`
+                  : ''}
+              </p>
+            ) : null}
             {selected?.tone ? (
               <p className="arp-selected">
                 {selected.tone.name}, {selected.tone.degreeLabel}, {degreeRoleName(selected.tone)} · string {selected.string.label}, fret {selected.fret}
@@ -362,107 +385,3 @@ export function ArpeggioModule() {
   )
 }
 
-function Lesson({ lesson }: { lesson: ReturnType<typeof lessonFor> }) {
-  return (
-    <div className="arp-lesson">
-      <article>
-        <h2>Character</h2>
-        <p>{lesson.character}</p>
-      </article>
-      <article>
-        <h2>Harmony</h2>
-        <p>{lesson.harmonic}</p>
-      </article>
-      <article>
-        <h2>Melody</h2>
-        <p>{lesson.melodic}</p>
-      </article>
-      <article>
-        <h2>{lesson.exampleTitle}</h2>
-        <p>Notes: {lesson.exampleNotes}</p>
-        <p>{lesson.targets}</p>
-        <p>{lesson.resolution}</p>
-        <p>Progression: {lesson.exampleProgression}</p>
-      </article>
-    </div>
-  )
-}
-
-function TrainingPanel({ tuningId }: { tuningId: TuningId }) {
-  const tuning = tuningById(tuningId)
-  const [recent, setRecent] = useState<string[]>([])
-  const [question, setQuestion] = useState<TrainingQuestion>(() =>
-    makeQuestion(Math.random, [], (tones) => hitsForTones(tones, tuningById('standard').strings, 0, 12)),
-  )
-  const [feedback, setFeedback] = useState<string | null>(null)
-  const [correct, setCorrect] = useState<boolean | null>(null)
-  const [selected, setSelected] = useState<SelectedNote | null>(null)
-  const tones = arpeggioTones(question.root, qualityById(question.qualityId))
-
-  function nextQuestion() {
-    const upcoming = makeQuestion(Math.random, recent, (nextTones) =>
-      hitsForTones(nextTones, tuning.strings, 0, 12),
-    )
-    setRecent((current) => [...current.slice(-8), upcoming.id])
-    setQuestion(upcoming)
-    setFeedback(null)
-    setCorrect(null)
-    setSelected(null)
-  }
-
-  function answerChoice(choice: string) {
-    if (correct !== null) return
-    const ok = gradeChoice(question, choice)
-    setCorrect(ok)
-    setFeedback(ok ? `Correct. ${question.explanation}` : `Not quite. ${question.explanation}`)
-  }
-
-  function answerFret(note: SelectedNote) {
-    setSelected(note)
-    if (question.kind !== 'find' || correct !== null) return
-    const ok = gradeFret(question, note.tone?.name ?? null)
-    setCorrect(ok)
-    setFeedback(
-      ok
-        ? `Correct. ${question.explanation}`
-        : `That fret is ${note.tone?.name ?? 'not a chord tone'}. ${question.explanation}`,
-    )
-  }
-
-  return (
-    <div className="arp-training">
-      <p className="arp-prompt">{question.prompt}</p>
-      {question.kind === 'find' ? (
-        <Fretboard
-          tones={tones}
-          labelMode="notes"
-          showRoots
-          showLabels
-          showFretNumbers
-          showNonPattern={false}
-          showShapes={false}
-          shapes={[]}
-          focusMode="all"
-          focusDegree=""
-          focusInterval={0}
-          pairNotes={null}
-          selected={selected}
-          onSelect={answerFret}
-          strings={tuning.strings}
-        />
-      ) : (
-        <div className="arp-choices">
-          {question.choices.map((choice) => (
-            <button key={choice} type="button" onClick={() => answerChoice(choice)} disabled={correct !== null}>
-              {choice}
-            </button>
-          ))}
-        </div>
-      )}
-      {feedback ? <p className={correct ? 'arp-feedback is-correct' : 'arp-feedback is-wrong'}>{feedback}</p> : null}
-      <button type="button" className="arp-next" onClick={nextQuestion}>
-        {correct === null ? 'Skip' : 'Next question'}
-      </button>
-    </div>
-  )
-}

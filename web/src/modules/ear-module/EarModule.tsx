@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useLaunchConfig } from '../../practice/useLaunchConfig.ts'
+import { Tabs } from '../../ui/Tabs.tsx'
 import { getMetronomeEngine } from '../rhythm-module/audio/engine.ts'
 import { getToneBench } from './audio/tones.ts'
 import { adaptLevel } from './theory/pitch.ts'
@@ -10,27 +12,50 @@ import { MatchingPanel } from './panels/MatchingPanel.tsx'
 import { GuitarPanel } from './panels/GuitarPanel.tsx'
 import { MicPanel } from './panels/MicPanel.tsx'
 import { StatsPanel } from './panels/StatsPanel.tsx'
+import { HarmonyPanel, type HarmonyKind } from './panels/HarmonyPanel.tsx'
 import { OptionsBar, stopTones } from './panels/shared.tsx'
 import './ear.css'
 
-const SECTIONS = [
-  { id: 'higher-lower', label: 'Higher or lower' },
-  { id: 'same-different', label: 'Same or different' },
-  { id: 'sharp-flat', label: 'Sharp or flat' },
-  { id: 'beats', label: 'Beats' },
-  { id: 'match', label: 'Match a pitch' },
-  { id: 'memory', label: 'Pitch memory' },
-  { id: 'relative', label: 'Relative tuning' },
-  { id: 'detect', label: 'Out of tune' },
-  { id: 'microphone', label: 'Real guitar' },
+const GROUPS = [
+  { id: 'pitch', label: 'Pitch' },
+  { id: 'tuning', label: 'Tuning' },
+  { id: 'guitar', label: 'Guitar' },
+  { id: 'harmony', label: 'Harmony' },
   { id: 'stats', label: 'Statistics' },
 ] as const
 
+const SECTIONS = [
+  { id: 'higher-lower', label: 'Higher or lower', group: 'pitch' },
+  { id: 'same-different', label: 'Same or different', group: 'pitch' },
+  { id: 'sharp-flat', label: 'Sharp or flat', group: 'pitch' },
+  { id: 'match', label: 'Match a pitch', group: 'pitch' },
+  { id: 'memory', label: 'Pitch memory', group: 'pitch' },
+  { id: 'beats', label: 'Beats', group: 'tuning' },
+  { id: 'relative', label: 'Relative tuning', group: 'tuning' },
+  { id: 'detect', label: 'Out of tune', group: 'tuning' },
+  { id: 'microphone', label: 'Real guitar', group: 'guitar' },
+  { id: 'interval', label: 'Intervals', group: 'harmony' },
+  { id: 'chord', label: 'Chord quality', group: 'harmony' },
+  { id: 'scale', label: 'Scales', group: 'harmony' },
+  { id: 'progression', label: 'Progressions', group: 'harmony' },
+  { id: 'dictation', label: 'Dictation', group: 'harmony' },
+  { id: 'stats', label: 'Statistics', group: 'stats' },
+] as const
+
 type SectionId = (typeof SECTIONS)[number]['id']
+type GroupId = (typeof GROUPS)[number]['id']
+
+function groupFor(section: SectionId): GroupId {
+  return SECTIONS.find((item) => item.id === section)?.group ?? 'pitch'
+}
 
 export function EarModule() {
+  const launch = useLaunchConfig()
+  const launched = SECTIONS.some((item) => item.id === launch.skill) ? (launch.skill as SectionId) : 'higher-lower'
   const [store, setStore] = useState<EarStore>(() => loadEarStore())
-  const [section, setSection] = useState<SectionId>('higher-lower')
+  const [section, setSection] = useState<SectionId>(launched)
+  const group = groupFor(section)
+  const groupSections = SECTIONS.filter((item) => item.group === group)
 
   useEffect(() => {
     getMetronomeEngine().stop()
@@ -66,27 +91,27 @@ export function EarModule() {
   }
 
   const skillLevel = section === 'stats' ? store.settings.level : store.levels[section] ?? store.settings.level
-  const exerciseSettings = { ...store.settings, level: skillLevel }
+  const launchedQuestions = launch.questions ? Number(launch.questions) : null
+  const exerciseSettings = {
+    ...store.settings,
+    level: skillLevel,
+    questions: launchedQuestions && Number.isFinite(launchedQuestions) ? launchedQuestions : store.settings.questions,
+  }
 
   return (
     <section className="ear-page" aria-label="Ear training">
-      <label className="ear-skill-select">
-        Exercise
-        <select value={section} onChange={(event) => setSection(event.target.value as SectionId)}>
-          {SECTIONS.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="ear-sections" role="tablist" aria-label="Ear training sections">
-        {SECTIONS.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={section === item.id} className={section === item.id ? 'is-active' : ''} onClick={() => setSection(item.id)}>
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label="Ear training groups"
+        value={group}
+        items={GROUPS}
+        onChange={(next) => {
+          const first = SECTIONS.find((item) => item.group === next)
+          if (first) setSection(first.id)
+        }}
+      />
+      {groupSections.length > 1 ? (
+        <Tabs label="Ear training exercises" value={section} items={groupSections} onChange={setSection} />
+      ) : null}
       {section === 'stats' ? null : (
         <details className="ear-settings">
           <summary>Audio and difficulty</summary>
@@ -102,6 +127,9 @@ export function EarModule() {
       {section === 'relative' ? <GuitarPanel mode="relative" settings={exerciseSettings} onTrial={record} /> : null}
       {section === 'detect' ? <GuitarPanel mode="detect" settings={exerciseSettings} onTrial={record} /> : null}
       {section === 'microphone' ? <MicPanel settings={exerciseSettings} onTrial={record} /> : null}
+      {section === 'interval' || section === 'chord' || section === 'scale' || section === 'progression' || section === 'dictation' ? (
+        <HarmonyPanel key={section} kind={section as HarmonyKind} settings={exerciseSettings} onTrial={record} />
+      ) : null}
       {section === 'stats' ? <StatsPanel trials={store.trials} levels={store.levels} fallback={store.settings.level} /> : null}
     </section>
   )

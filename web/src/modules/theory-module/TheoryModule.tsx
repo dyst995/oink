@@ -7,6 +7,7 @@ import { FretboardMemorization } from './FretboardMemorization.tsx'
 import { CurriculumNav } from './CurriculumNav.tsx'
 import { groupTopicsByUnit } from './groupTopics.ts'
 import { Lesson } from './Lesson.tsx'
+import { toolLinkFor } from './toolLinks.ts'
 import { PracticePanel } from './PracticePanel.tsx'
 import { isTheoryPractice, isTheoryTopicOpenable } from './openTopics.ts'
 import { getTopicFlashcardDeck } from './topicFlashcards.ts'
@@ -204,6 +205,12 @@ export function TheoryModule() {
               <FretboardMemorization />
             ) : lessonSource ? (
               <Lesson source={lessonSource} omitTitle />
+            ) : null}
+
+            {topicId && toolLinkFor(topicId) ? (
+              <p className="lesson-tool-link">
+                <Link to={toolLinkFor(topicId)!.to}>{toolLinkFor(topicId)!.label}</Link>
+              </p>
             ) : null}
 
             {cardsOpen ? null : (

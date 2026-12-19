@@ -1,7 +1,7 @@
 .triad-explorer {
-  --triad-root: #d97706;
-  --triad-third: #0f766e;
-  --triad-fifth: #64748b;
+  --triad-root: #e8b23a;
+  --triad-third: #5fbfb0;
+  --triad-fifth: #f3ebe0;
   --triad-ink: #0f1724;
   --triad-dot-ink: #fff8ef;
   --triad-neck: #1f2937;
@@ -37,10 +37,10 @@
 .triad-kicker {
   margin: 0 0 4px;
   color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .triad-controls {
@@ -182,10 +182,10 @@
 
 .triad-meta-label {
   color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .triad-meta-value {
@@ -206,11 +206,11 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-sm);
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .triad-inversion-header {
@@ -229,10 +229,10 @@
 .triad-inversion-kicker {
   margin: 0 0 2px;
   color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .triad-occurrence {
@@ -400,10 +400,10 @@
 
 .triad-sounding-label {
   color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .triad-sounding-notes {
@@ -456,8 +456,9 @@
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .triad-fingering-num {

@@ -1,42 +1,3 @@
-.ui-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
-}
-
-.ui-btn-primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.ui-btn-primary:hover {
-  background: var(--accent-hover);
-}
-
-.ui-btn-success {
-  background: var(--success-soft);
-  color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
-}
-
-.ui-btn-ghost {
-  background: transparent;
-  border-color: var(--border);
-  color: var(--text-h);
-}
-
-.ui-btn-ghost:hover {
-  background: var(--bg-muted);
-}
-
 .theory-workspace {
   display: grid;
   grid-template-columns: 1fr;
@@ -113,10 +74,10 @@
 .lesson-kicker {
   margin-bottom: 8px;
   color: var(--accent);
-  font-size: 0.75em;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .lesson-header h1 {
@@ -377,10 +338,10 @@
 
 .practice-kicker {
   color: var(--accent);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .practice-panel h2 {
@@ -651,10 +612,10 @@
 .fretboard-filters legend {
   padding: 0 6px;
   color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .fretboard-filter-options {

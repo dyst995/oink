@@ -26,10 +26,10 @@
 .rh-kicker {
   margin: 0 0 4px;
   color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .rh-panel,
@@ -42,7 +42,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-md);
   background: var(--bg-elevated, var(--code-bg));
 }
 
@@ -153,10 +153,11 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 7px 11px;
+  min-height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: transparent;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
   color: var(--text-h);
   font: inherit;
   font-size: 0.85rem;
@@ -248,10 +249,10 @@
 .rh-fieldset legend {
   margin-bottom: 8px;
   color: var(--text-muted, var(--text));
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .rh-grid {

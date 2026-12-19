@@ -30,6 +30,7 @@ import {
 import { median, summarize } from '../theory/stats.ts'
 import { detectPitch, rmsLevel, synthesize } from '../audio/detect.ts'
 import { normalizeStore } from '../storage.ts'
+import { chordMidi, intervalIdFromSemitones, intervalSemitones, makeChordQuestion, makeIntervalQuestion, makeProgressionQuestion, progressionChords, progressionMidi, scaleMidi } from '../theory/harmonyDrills.ts'
 
 let checks = 0
 function check(name, fn) {
@@ -232,6 +233,22 @@ check('pitch detection on guitar tones, harmonics, and noise', () => {
   }
   const quiet = new Float32Array(2048)
   assert.equal(detectPitch(quiet, rate).frequency, null)
+})
+
+check('interval and chord answer keys', () => {
+  assert.equal(intervalSemitones('M3'), 4)
+  assert.equal(intervalIdFromSemitones(4), 'M3')
+  assert.equal(intervalIdFromSemitones(7), 'P5')
+  assert.deepEqual(chordMidi(60, 'major'), [60, 64, 67])
+  assert.deepEqual(chordMidi(60, 'minor7'), [60, 63, 67, 70])
+  assert.deepEqual(scaleMidi(60, 'dorian').slice(0, 3), [60, 62, 63])
+  assert.deepEqual(progressionMidi(60, 'I-IV-V').slice(0, 3), [60, 64, 67])
+  assert.deepEqual(progressionChords(60, 'I-IV-V')[1], [65, 69, 72])
+  assert.equal(makeProgressionQuestion(() => 0, 60).chords?.length, 3)
+  const interval = makeIntervalQuestion(() => 0, 60)
+  assert.equal(interval.midi[1] - interval.midi[0], intervalSemitones(interval.answer))
+  const chord = makeChordQuestion(() => 0, 60, false)
+  assert.equal(chord.answer, 'major')
 })
 
 console.log(`Ear checks passed (${checks})`)

@@ -11,6 +11,11 @@ const SKILLS: { id: SkillId; label: string }[] = [
   { id: 'relative', label: 'Relative tuning' },
   { id: 'detect', label: 'Out-of-tune guitar' },
   { id: 'microphone', label: 'Real guitar' },
+  { id: 'interval', label: 'Intervals' },
+  { id: 'chord', label: 'Chord quality' },
+  { id: 'scale', label: 'Scales' },
+  { id: 'progression', label: 'Progressions' },
+  { id: 'dictation', label: 'Dictation' },
 ]
 
 export function StatsPanel({ trials, levels, fallback }: { trials: Trial[]; levels: Partial<Record<SkillId, LevelId>>; fallback: LevelId }) {

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict'
+import { analyzeProgression, parseSongChord } from '../theory.ts'
+import { normalizeSongStore } from '../storage.ts'
+
+assert.deepEqual(parseSongChord('Am'), { root: 'A', quality: 'minor' })
+assert.deepEqual(parseSongChord('G7'), { root: 'G', quality: 'dominant7' })
+const analyzed = analyzeProgression('C', 'C Am Dm G')
+assert.deepEqual(analyzed.map((item) => item.roman), ['I', 'vi', 'ii', 'V'])
+assert.deepEqual(analyzed[0]?.chord?.tones.map((tone) => tone.name), ['C', 'E', 'G', 'B'])
+const recovered = normalizeSongStore({ songs: [{ title: 'Blue', keyName: 'C' }, { nope: true }] })
+assert.equal(recovered.songs.length, 1)
+assert.equal(recovered.songs[0]?.title, 'Blue')
+console.log('Song analysis checks passed')

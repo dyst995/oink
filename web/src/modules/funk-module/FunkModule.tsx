@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLaunchConfig } from '../../practice/useLaunchConfig.ts'
 import { setPracticeFocus } from '../../lib/practiceFocus.ts'
 import { getMetronomeEngine, IDLE_SNAPSHOT, type TransportSnapshot } from '../rhythm-module/audio/engine.ts'
 import { describeTempoMap } from '../rhythm-module/theory/tempo.ts'
@@ -30,7 +31,12 @@ import {
 import './funk.css'
 
 export function FunkModule() {
-  const [store, setStore] = useState<FunkStore>(loadFunkStore)
+  const launch = useLaunchConfig()
+  const [store, setStore] = useState<FunkStore>(() => {
+    const loaded = loadFunkStore()
+    if (!launch.groove) return loaded
+    return { ...loaded, settings: { ...loaded.settings, activeId: launch.groove } }
+  })
   const [stage, setStage] = useState<FunkStage | 'saved'>(1)
   const [selectedBar, setSelectedBar] = useState(0)
   const [clipboard, setClipboard] = useState<FunkBar | null>(null)
@@ -250,47 +256,23 @@ export function FunkModule() {
         <div className="fk-practice">
           <div className="fk-title-row">
             <div>
-              <p className="fk-kicker">Stage {groove.stage} · level {groove.difficulty}</p>
+              <p className="fk-kicker">Stage {groove.stage}, level {groove.difficulty}</p>
               <h2>{groove.name}</h2>
-              <p>{groove.summary}</p>
             </div>
             <ChordDiagram shapeId={shownBar.chordId} root={shownBar.root} />
           </div>
           <p className="fk-coaching">{groove.coaching}</p>
           <p className="fk-pattern">{describeBar(shownBar)}</p>
-          {groove.tab ? <pre className="fk-tab">{groove.tab}</pre> : null}
 
-          <div className="fk-status" role="group" aria-label="Your progress on this exercise">
-            {MASTERY.map((status) => (
-              <button
-                key={status}
-                type="button"
-                className={progress.status === status ? 'fk-chip is-active' : 'fk-chip'}
-                aria-pressed={progress.status === status}
-                onClick={() => setProgress(setStore, groove.id, { status }, store.settings.bpm)}
-              >
-                {status}
-              </button>
-            ))}
+          <div className="fk-transport">
+            <button type="button" className="fk-play ui-btn ui-btn-primary" onClick={() => play(pausedTick === null)} disabled={playing}>
+              {pausedTick !== null ? 'Resume' : 'Play'}
+            </button>
+            <button type="button" className="ui-btn" onClick={pause} disabled={!playing}>Pause</button>
+            <button type="button" className="ui-btn" onClick={stop} disabled={!playing && pausedTick === null}>Stop</button>
             <label>
-              Comfortable BPM
-              <input
-                type="number"
-                min={20}
-                max={300}
-                value={progress.comfortableBpm}
-                onChange={(event) => setProgress(setStore, groove.id, { comfortableBpm: Number(event.target.value) }, store.settings.bpm)}
-              />
-            </label>
-            <label>
-              Clean BPM
-              <input
-                type="number"
-                min={20}
-                max={300}
-                value={progress.cleanBpm}
-                onChange={(event) => setProgress(setStore, groove.id, { cleanBpm: Number(event.target.value) }, store.settings.bpm)}
-              />
+              BPM
+              <input type="number" min={20} max={300} value={store.settings.bpm} onChange={(event) => patchSettings({ bpm: Number(event.target.value) })} />
             </label>
           </div>
 
@@ -344,20 +326,45 @@ export function FunkModule() {
             }}
           />
 
+          <div className="fk-status" role="group" aria-label="Your progress on this exercise">
+            {MASTERY.map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={progress.status === status ? 'fk-chip is-active' : 'fk-chip'}
+                aria-pressed={progress.status === status}
+                onClick={() => setProgress(setStore, groove.id, { status }, store.settings.bpm)}
+              >
+                {status}
+              </button>
+            ))}
+            <label>
+              Comfortable BPM
+              <input
+                type="number"
+                min={20}
+                max={300}
+                value={progress.comfortableBpm}
+                onChange={(event) => setProgress(setStore, groove.id, { comfortableBpm: Number(event.target.value) }, store.settings.bpm)}
+              />
+            </label>
+            <label>
+              Clean BPM
+              <input
+                type="number"
+                min={20}
+                max={300}
+                value={progress.cleanBpm}
+                onChange={(event) => setProgress(setStore, groove.id, { cleanBpm: Number(event.target.value) }, store.settings.bpm)}
+              />
+            </label>
+          </div>
+
           <p className="fk-position" aria-live="polite">{position}</p>
           <div className="fk-transport">
-            <button type="button" className="fk-play" onClick={() => play(pausedTick === null)} disabled={playing}>
-              {pausedTick !== null ? 'Resume' : 'Play'}
-            </button>
-            <button type="button" onClick={pause} disabled={!playing}>Pause</button>
-            <button type="button" onClick={stop} disabled={!playing && pausedTick === null}>Stop</button>
-            <button type="button" aria-pressed={focus} onClick={() => setFocus((value) => !value)}>
+            <button type="button" className="ui-btn" aria-pressed={focus} onClick={() => setFocus((value) => !value)}>
               {focus ? 'Exit focus' : 'Focus'}
             </button>
-            <label>
-              BPM
-              <input type="number" min={20} max={300} value={store.settings.bpm} onChange={(event) => patchSettings({ bpm: Number(event.target.value) })} />
-            </label>
             <label>
               Count-in
               <select value={store.settings.countInBars} onChange={(event) => patchSettings({ countInBars: Number(event.target.value) })}>

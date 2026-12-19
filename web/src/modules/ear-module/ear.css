@@ -55,10 +55,10 @@
 .ear-kicker {
   margin: 0;
   color: var(--accent);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .ear-head h1 {
@@ -99,7 +99,12 @@
 }
 
 .ear-sections button.is-active,
-.ear-row button.is-active,
+.ear-row button.is-active {
+  background: var(--accent-soft);
+  color: var(--text-h);
+  border-color: var(--accent-border);
+}
+
 .ear-play {
   background: var(--accent);
   color: var(--on-accent);

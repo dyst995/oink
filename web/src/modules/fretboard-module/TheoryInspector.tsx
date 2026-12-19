@@ -1,5 +1,7 @@
+import { characteristicNote, compatibleChords, scaleUseLine } from '../../theory/harmony.ts'
 import {
   describePatternQuality,
+  findPresetByFormula,
   formulaKindLabel,
   isChordToneDegree,
   stepsBetweenTones,
@@ -27,6 +29,10 @@ export function TheoryInspector({
   const steps = stepsBetweenTones(tones)
   const chordTones = tones.filter((tone) => isChordToneDegree(tone.degreeLabel))
   const isChordLike = tones.length <= 4 && chordTones.length === tones.length
+  const preset = findPresetByFormula(formula)
+  const characteristic = characteristicNote(preset?.id, tones)
+  const chords = compatibleChords(tones, keyData.name)
+  const useLine = scaleUseLine(preset?.id, keyData.name)
 
   return (
     <aside className="fx-theory" aria-label="Theory inspector">
@@ -36,6 +42,12 @@ export function TheoryInspector({
           {keyData.name} {patternLabel}
         </h2>
         {quality ? <p className="fx-theory-quality">{quality}</p> : null}
+        <p>{useLine}</p>
+        {characteristic ? (
+          <p>
+            Characteristic note: {characteristic.name} ({characteristic.degreeLabel}). {characteristic.reason}
+          </p>
+        ) : null}
       </header>
 
       <section className="fx-theory-block">
@@ -131,6 +143,13 @@ export function TheoryInspector({
           </p>
         </section>
       )}
+
+      {chords.length > 0 ? (
+        <section className="fx-theory-block">
+          <h3>Compatible chords</h3>
+          <p>{chords.map((chord) => `${chord.roman} ${chord.root}`).join(', ')}</p>
+        </section>
+      ) : null}
 
       <p className="fx-legend-note">
         Legend: gold = root, teal = third, cream = fifth, coral = seventh, muted = other tones.

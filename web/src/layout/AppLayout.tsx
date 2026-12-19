@@ -9,14 +9,43 @@ import './shell.css'
 
 const NAV = [
   { group: 'Overview', to: '/', label: 'Dashboard', end: true, mark: 'D' },
+  { group: 'Overview', to: '/practice', label: 'Practice studio', end: false, mark: 'P' },
   { group: 'Learn', to: '/theory', label: 'Theory', end: false, mark: 'T' },
+  { group: 'Learn', to: '/harmony', label: 'Harmony', end: false, mark: 'H' },
+  { group: 'Learn', to: '/musicianship', label: 'Musicianship', end: false, mark: 'U' },
   { group: 'Explore', to: '/fretboard', label: 'Fretboard', end: false, mark: 'F' },
   { group: 'Explore', to: '/triads', label: 'Triads', end: false, mark: 'C' },
   { group: 'Explore', to: '/arpeggios', label: 'Arpeggios', end: false, mark: 'A' },
+  { group: 'Explore', to: '/voicings', label: 'Voicings', end: false, mark: 'V' },
+  { group: 'Explore', to: '/intervals', label: 'Intervals', end: false, mark: 'I' },
+  { group: 'Explore', to: '/songs', label: 'Songs', end: false, mark: 'S' },
+  { group: 'Explore', to: '/tab', label: 'TAB', end: false, mark: 'B' },
   { group: 'Practice', to: '/metronome', label: 'Metronome', end: false, mark: 'M' },
   { group: 'Practice', to: '/funk', label: 'Funk rhythm', end: false, mark: 'R' },
+  { group: 'Practice', to: '/rhythm-lab', label: 'Rhythm lab', end: false, mark: 'L' },
   { group: 'Practice', to: '/ear', label: 'Ear training', end: false, mark: 'E' },
+  { group: 'Practice', to: '/improv', label: 'Improvisation', end: false, mark: 'J' },
+  { group: 'Practice', to: '/technique', label: 'Technique', end: false, mark: 'K' },
+  { group: 'Practice', to: '/transcription', label: 'Transcription', end: false, mark: 'N' },
+  { group: 'Practice', to: '/backing', label: 'Backing tracks', end: false, mark: 'G' },
+  { group: 'Practice', to: '/compose', label: 'Composition', end: false, mark: 'W' },
 ] as const
+
+const PAGE_NAMES: Record<string, string> = {
+  '/practice': 'Practice studio',
+  '/harmony': 'Harmony',
+  '/musicianship': 'Musicianship',
+  '/voicings': 'Voicings',
+  '/intervals': 'Intervals',
+  '/songs': 'Song analysis',
+  '/tab': 'TAB',
+  '/rhythm-lab': 'Rhythm lab',
+  '/improv': 'Improvisation',
+  '/technique': 'Technique',
+  '/transcription': 'Transcription',
+  '/backing': 'Backing tracks',
+  '/compose': 'Composition',
+}
 
 const TEXT_KEY = 'unfret.text-size'
 const NAV_KEY = 'unfret.nav-collapsed'
@@ -48,7 +77,7 @@ function pageName(pathname: string): string {
   if (pathname.startsWith('/metronome')) return 'Metronome'
   if (pathname.startsWith('/funk')) return 'Funk rhythm'
   if (pathname.startsWith('/ear')) return 'Ear training'
-  return 'Dashboard'
+  return PAGE_NAMES[pathname] ?? 'Dashboard'
 }
 
 export function AppLayout() {
@@ -142,14 +171,12 @@ export function AppLayout() {
     getToneBench().stop()
   }
 
-  const exploreActive =
-    location.pathname.startsWith('/fretboard') ||
-    location.pathname.startsWith('/triads') ||
-    location.pathname.startsWith('/arpeggios')
-  const practiceActive =
-    location.pathname.startsWith('/metronome') ||
-    location.pathname.startsWith('/funk') ||
-    location.pathname.startsWith('/ear')
+  const exploreActive = ['/fretboard', '/triads', '/arpeggios', '/voicings', '/intervals', '/songs', '/tab'].some((path) =>
+    location.pathname.startsWith(path),
+  )
+  const practiceActive = ['/metronome', '/funk', '/ear', '/practice', '/rhythm-lab', '/improv', '/technique', '/transcription', '/backing', '/compose'].some(
+    (path) => location.pathname.startsWith(path),
+  )
 
   const shellClass = [
     'app-shell',
@@ -268,6 +295,18 @@ export function AppLayout() {
           <NavLink to="/arpeggios" className={({ isActive }) => (isActive ? 'is-active' : '')}>
             Arpeggios
           </NavLink>
+          <NavLink to="/voicings" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Voicings
+          </NavLink>
+          <NavLink to="/intervals" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Intervals
+          </NavLink>
+          <NavLink to="/songs" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Song analysis
+          </NavLink>
+          <NavLink to="/tab" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            TAB
+          </NavLink>
         </div>
       ) : null}
       {sheet === 'practice' ? (
@@ -280,6 +319,27 @@ export function AppLayout() {
           </NavLink>
           <NavLink to="/ear" className={({ isActive }) => (isActive ? 'is-active' : '')}>
             Ear training and tuning
+          </NavLink>
+          <NavLink to="/practice" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Practice studio
+          </NavLink>
+          <NavLink to="/rhythm-lab" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Rhythm lab
+          </NavLink>
+          <NavLink to="/improv" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Improvisation
+          </NavLink>
+          <NavLink to="/technique" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Technique
+          </NavLink>
+          <NavLink to="/transcription" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Transcription
+          </NavLink>
+          <NavLink to="/backing" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Backing tracks
+          </NavLink>
+          <NavLink to="/compose" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            Composition
           </NavLink>
         </div>
       ) : null}
@@ -296,6 +356,12 @@ export function AppLayout() {
           </button>
           <button type="button" onClick={() => navigate('/funk')}>
             Saved funk grooves
+          </button>
+          <button type="button" onClick={() => navigate('/harmony')}>
+            Harmony
+          </button>
+          <button type="button" onClick={() => navigate('/musicianship')}>
+            Musicianship
           </button>
         </div>
       ) : null}
